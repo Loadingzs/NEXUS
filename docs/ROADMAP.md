@@ -8,7 +8,14 @@
 - Preferência persistente de IA local, API externa ou ambas.
 - Build e teste com o Electron real.
 
-## Etapa 2 — Projetos locais: próxima
+## Etapa 2 — Projetos locais: em andamento
+
+Primeiro recorte: persistência local versionada e operações IPC restritas de criação
+e listagem. Validação de campos, gravação serializada por arquivo temporário, preservação
+de dados inválidos e testes de reinício no Electron real. Ainda não há criação pela tela.
+
+Próximo recorte: conectar um formulário de criação e a listagem à API já preparada,
+exibindo erros de validação ou armazenamento. Edição e detalhes vêm depois.
 
 Entregar um primeiro fluxo completo: criar um projeto, listar e abrir seus detalhes,
 editar nome/descrição e confirmar que os dados continuam após reiniciar o aplicativo.

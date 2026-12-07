@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { _electron as electron } from 'playwright';
-import { mkdtemp, mkdir, rm } from 'node:fs/promises';
+import { mkdtemp, mkdir, rm, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -51,6 +51,49 @@ test('desktop: isolamento, navegação, comandos e preferências persistentes', 
     await page.keyboard.press('Escape');
     assert.equal(await page.getByRole('dialog').count(), 0);
     assert.deepEqual(errors, []);
+  } finally {
+    if (app) await app.close();
+    await rm(data, { recursive: true, force: true });
+  }
+});
+
+test('desktop: API restrita cria e lista projetos após recarga e reinício completo', { timeout: 60000 }, async () => {
+  const data = await mkdtemp(path.join(tmpdir(), 'nexus-projects-desktop-'));
+  const env = { ...process.env, NEXUS_TEST_DATA: data };
+  delete env.ELECTRON_RUN_AS_NODE;
+  delete env.NEXUS_DEV_URL;
+  let app;
+  try {
+    app = await electron.launch({ args: ['.'], env });
+    let page = await app.firstWindow();
+    await page.getByRole('heading', { name: 'Visão geral.' }).waitFor();
+    assert.deepEqual(await page.evaluate(() => Object.keys(window.nexus).sort()), ['createProject', 'getInfo', 'listProjects']);
+    assert.deepEqual(await page.evaluate(() => window.nexus.listProjects()), { ok: true, value: [] });
+    const invalid = await page.evaluate(() => window.nexus.createProject({ name: ' ', path: '../fora' }));
+    assert.equal(invalid.ok, false);
+    assert.equal(invalid.error.code, 'INVALID_INPUT');
+    await assert.rejects(readFile(path.join(data, 'projects.json')), { code: 'ENOENT' });
+    const created = await page.evaluate(() => window.nexus.createProject({ name: ' Projeto de teste ', description: 'Dados fictícios.' }));
+    assert.equal(created.ok, true);
+    assert.equal(created.value.name, 'Projeto de teste');
+    assert.equal(created.value.description, 'Dados fictícios.');
+    await page.reload();
+    await page.getByRole('heading', { name: 'Visão geral.' }).waitFor();
+    assert.deepEqual(await page.evaluate(() => window.nexus.listProjects()), { ok: true, value: [created.value] });
+    await app.close();
+    app = undefined;
+    app = await electron.launch({ args: ['.'], env });
+    page = await app.firstWindow();
+    await page.getByRole('heading', { name: 'Visão geral.' }).waitFor();
+    assert.deepEqual(await page.evaluate(() => window.nexus.listProjects()), { ok: true, value: [created.value] });
+    assert.equal(JSON.parse(await readFile(path.join(data, 'projects.json'), 'utf8')).version, 1);
+    // A navigation initiated by the privileged test process simulates an unexpected origin.
+    await app.evaluate(async ({ BrowserWindow }) => {
+      await BrowserWindow.getAllWindows()[0].loadURL('data:text/html,<title>Origem de teste</title>');
+    });
+    await assert.rejects(page.evaluate(() => window.nexus.listProjects()), /Origem não autorizada/);
+    await assert.rejects(page.evaluate(() => window.nexus.createProject({ name: 'Não autorizado' })), /Origem não autorizada/);
+    assert.equal(JSON.parse(await readFile(path.join(data, 'projects.json'), 'utf8')).projects.length, 1);
   } finally {
     if (app) await app.close();
     await rm(data, { recursive: true, force: true });

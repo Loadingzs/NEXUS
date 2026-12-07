@@ -32,6 +32,8 @@ Instruções explícitas do usuário têm precedência sobre este arquivo.
 
 ## Limites desta versão
 
-A Etapa 1 é a estrutura desktop e navegação. Projetos, notas, chat e automações ainda
-não são operações implementadas. A preferência de provedor salva no navegador não
-representa uma conexão configurada. Evolua isso na sequência do roteiro.
+A Etapa 1 é a estrutura desktop e navegação. A Etapa 2 já tem a base de criação e
+listagem de projetos via IPC, com persistência local, mas ainda não tem formulário
+conectado, edição ou detalhes na tela. Notas, chat e automações não estão implementados.
+A preferência de provedor salva no navegador não representa uma conexão configurada.
+Evolua isso na sequência do roteiro, considerando também os PRs pendentes.

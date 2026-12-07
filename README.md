@@ -16,11 +16,29 @@ Funciona agora:
 - Central de navegação com `Ctrl+K`, busca sem acentos, seleção por teclado e fechamento por `Esc`.
 - Navegação lateral recolhível.
 - Preferência persistente entre Ollama local, API externa e ambas as opções. Se o armazenamento não estiver disponível, a preferência funciona somente na sessão.
-- Processo de interface sem acesso direto ao Node.js; preload expõe somente informações da aplicação.
+- Processo de interface sem acesso direto ao Node.js; preload expõe somente operações específicas.
 
-Ainda não implementado: criação de projetos/notas, leitura de arquivos, chat, conexões
+Ainda não implementado na interface: criação de projetos/notas, leitura de arquivos, chat, conexões
 com provedores, armazenamento de chaves, agentes com ferramentas ou execução de automações.
 Nenhum dado é enviado a um modelo nesta etapa. A preferência de IA não configura uma conexão.
+
+## Etapa 2 — Base de projetos locais (em andamento)
+
+O processo desktop já oferece `listProjects()` e `createProject({ name, description })`
+no bridge `window.nexus`. Retornam `{ ok: true, value }` ou
+`{ ok: false, error: { code, message } }`. O formulário de projetos ainda não está conectado;
+este recorte prepara a persistência e a fronteira entre interface e desktop.
+
+Nome obrigatório de até 80 caracteres; descrição opcional de até 2000. IDs e datas são
+gerados no desktop. O renderer não escolhe caminhos, IDs ou outros campos. O arquivo
+`projects.json`, com esquema versionado, fica no diretório de dados do aplicativo
+(`app.getPath('userData')`), separado do repositório. Não há envio à nuvem.
+
+Gravações são serializadas e substituem o arquivo por meio de um temporário no mesmo
+diretório. Falhas e dados inválidos retornam erro sem descartar o arquivo anterior.
+Há limite de 1000 projetos e 5 MiB. Uma única instância do aplicativo protege contra
+duas sessões escrevendo nesse arquivo ao mesmo tempo. Não há sincronização entre PCs
+nem recuperação automática de um arquivo editado ou corrompido externamente.
 
 ## Executar
 
@@ -47,8 +65,11 @@ Ao fechar a janela, o processo de desenvolvimento encerra o servidor que iniciou
 npm run test:desktop
 ```
 
-O teste abre o Electron real com um diretório temporário isolado. Confere o isolamento
-do renderer, navegação, central de comandos e persistência da preferência após recarga.
+O comando executa os testes de persistência, o build e os testes com Electron real,
+usando diretórios temporários isolados. Confere o isolamento do renderer, navegação,
+central de comandos, preferência após recarga e projetos após reinício completo.
+Os testes de unidade cobrem entradas inválidas, concorrência, falhas de escrita e
+preservação de dados corrompidos. Para executar só essa parte, use `npm run test:unit`.
 A captura inicial fica em `artifacts/nexus-etapa-1.png`. Não usa contas nem provedores de IA.
 
 ## Estrutura
