@@ -18,7 +18,7 @@ Funciona agora:
 - Preferência persistente entre Ollama local, API externa e ambas as opções. Se o armazenamento não estiver disponível, a preferência funciona somente na sessão.
 - Processo de interface sem acesso direto ao Node.js; preload expõe somente operações específicas.
 
-Ainda não implementado na interface: criação de projetos/notas, leitura de arquivos, chat, conexões
+Ainda não implementado na interface: edição/detalhes de projetos, notas, leitura de arquivos, chat, conexões
 com provedores, armazenamento de chaves, agentes com ferramentas ou execução de automações.
 Nenhum dado é enviado a um modelo nesta etapa. A preferência de IA não configura uma conexão.
 
@@ -26,8 +26,14 @@ Nenhum dado é enviado a um modelo nesta etapa. A preferência de IA não config
 
 O processo desktop já oferece `listProjects()` e `createProject({ name, description })`
 no bridge `window.nexus`. Retornam `{ ok: true, value }` ou
-`{ ok: false, error: { code, message } }`. O formulário de projetos ainda não está conectado;
-este recorte prepara a persistência e a fronteira entre interface e desktop.
+`{ ok: false, error: { code, message } }`. A tela **Projetos** está conectada a essa API:
+use **Novo projeto**, informe nome e descrição opcional e selecione **Criar projeto**.
+A listagem mostra os dados salvos neste dispositivo, inclusive após reiniciar o NEXUS.
+
+O formulário só fecha após a gravação confirmada. Erros preservam o preenchimento;
+envios repetidos enquanto a gravação está em andamento não criam cópias. Se a listagem
+não puder ser carregada, a tela mostra o erro e **Tentar novamente**, sem fingir que
+o catálogo está vazio. Não há edição ou abertura de detalhes individuais neste recorte.
 
 Nome obrigatório de até 80 caracteres; descrição opcional de até 2000. IDs e datas são
 gerados no desktop. O renderer não escolhe caminhos, IDs ou outros campos. O arquivo
@@ -68,9 +74,12 @@ npm run test:desktop
 O comando executa os testes de persistência, o build e os testes com Electron real,
 usando diretórios temporários isolados. Confere o isolamento do renderer, navegação,
 central de comandos, preferência após recarga e projetos após reinício completo.
+Os cenários de interface também verificam criação, nome vazio, preservação do formulário
+em falha real de I/O, recuperação da listagem e apresentação de HTML como texto.
 Os testes de unidade cobrem entradas inválidas, concorrência, falhas de escrita e
 preservação de dados corrompidos. Para executar só essa parte, use `npm run test:unit`.
-A captura inicial fica em `artifacts/nexus-etapa-1.png`. Não usa contas nem provedores de IA.
+As capturas ficam em `artifacts/nexus-etapa-1.png` e `artifacts/nexus-projetos.png`.
+Não usa contas nem provedores de IA.
 
 ## Estrutura
 

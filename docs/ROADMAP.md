@@ -12,10 +12,15 @@
 
 Primeiro recorte: persistência local versionada e operações IPC restritas de criação
 e listagem. Validação de campos, gravação serializada por arquivo temporário, preservação
-de dados inválidos e testes de reinício no Electron real. Ainda não há criação pela tela.
+de dados inválidos e testes de reinício no Electron real.
 
-Próximo recorte: conectar um formulário de criação e a listagem à API já preparada,
-exibindo erros de validação ou armazenamento. Edição e detalhes vêm depois.
+Segundo recorte: formulário de criação e listagem conectados à API, com estados de
+carregamento, vazio e erro. Preservação do preenchimento após falha, bloqueio de envio
+duplicado e testes do fluxo pela interface, incluindo reinício completo.
+
+Próximo recorte: abrir os detalhes de um projeto e preparar a edição de nome/descrição.
+A Etapa 2 continua em andamento, e estes recortes não são considerados incorporados
+enquanto estiverem apenas em PR.
 
 Entregar um primeiro fluxo completo: criar um projeto, listar e abrir seus detalhes,
 editar nome/descrição e confirmar que os dados continuam após reiniciar o aplicativo.

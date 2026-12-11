@@ -11,7 +11,7 @@
     "build": "tsc --noEmit && vite build",
     "start": "electron .",
     "test:unit": "node --test tests/projects.test.cjs",
-    "test:desktop": "npm run test:unit && npm run build && node --test tests/desktop.test.mjs"
+    "test:desktop": "npm run test:unit && npm run build && node --test --test-concurrency=1 tests/desktop.test.mjs tests/projects-ui.test.mjs"
   },
   "dependencies": {
     "lucide-react": "^1.88.0",

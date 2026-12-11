@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import ProjectsPage from './ProjectsPage';
 import {
   ArrowDownLeft, ArrowRight, AudioLines, BookOpen, BrainCircuit, Check, ChevronDown,
   Command, CornerDownLeft, Cpu, Folder, Home, Layers3, LockKeyhole, Network,
@@ -8,7 +9,6 @@ import {
 
 type Route = 'overview' | 'projects' | 'memory' | 'agents' | 'automations' | 'settings';
 type Provider = 'local' | 'api' | 'hybrid';
-declare global { interface Window { nexus?: { getInfo(): Promise<{ version: string; platform: string }> } } }
 
 const navigation: { id: Route; label: string; icon: LucideIcon; hint: string }[] = [
   { id: 'overview', label: 'Visão geral', icon: Home, hint: 'Seu ponto de partida' },
@@ -89,7 +89,7 @@ export default function App() {
             { id: 'hybrid' as Provider, icon: Layers3, title: 'As duas opções', text: 'Liberdade para alternar conforme a tarefa.' },
           ].map(({ id, icon: Icon, title, text }) => <button key={id} className={`provider ${provider === id ? 'selected' : ''}`} aria-pressed={provider === id} onClick={() => chooseProvider(id)}><span className="provider-top"><Icon size={21} />{provider === id && <Check size={15} />}</span><strong>{title}</strong><span>{text}</span></button>)}</div><p className="save-status" role="status">{saved || 'Preferência inicial: suporte local e por API.'}</p></section>
           <div className="privacy-note"><LockKeyhole size={19} /><div><strong>Você escolhe o que conectar.</strong><p>Nesta versão, nenhuma conversa, arquivo ou chave é enviada a provedores de IA.</p></div></div>
-        </> : <EmptyPage route={route} onSettings={() => go('settings')} />}
+        </> : route === 'projects' ? <ProjectsPage /> : <EmptyPage route={route} onSettings={() => go('settings')} />}
         <footer className="content-footer"><span><Logo small /> NEXUS <span className="footer-line" /> UM ESPAÇO PARA O QUE IMPORTA.</span><span>Feito para evoluir com você <span className="footer-star">✦</span></span></footer>
       </main>
     </div>
