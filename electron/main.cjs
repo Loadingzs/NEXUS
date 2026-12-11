@@ -1,10 +1,24 @@
 const { app, BrowserWindow, ipcMain } = require('electron');
 const path = require('node:path');
+const { pathToFileURL } = require('node:url');
+const { createProjectStore } = require('./projects.cjs');
 
 let window;
 if (process.env.NEXUS_TEST_DATA) app.setPath('userData', process.env.NEXUS_TEST_DATA);
 
-app.whenReady().then(() => {
+const hasInstanceLock = app.requestSingleInstanceLock();
+if (!hasInstanceLock) app.quit();
+app.on('second-instance', () => {
+  if (window?.isMinimized()) window.restore();
+  window?.show();
+  window?.focus();
+});
+
+if (hasInstanceLock) app.whenReady().then(() => {
+  const fileURL = pathToFileURL(path.join(__dirname, '..', 'dist', 'index.html')).href;
+  const devUrl = process.env.NEXUS_DEV_URL;
+  const allowedURL = devUrl === 'http://127.0.0.1:5173' ? devUrl + '/' : fileURL;
+  const projects = createProjectStore(path.join(app.getPath('userData'), 'projects.json'));
   window = new BrowserWindow({
     width: 1460,
     height: 960,
@@ -27,14 +41,32 @@ app.whenReady().then(() => {
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   window.webContents.on('will-navigate', event => event.preventDefault());
   window.webContents.session.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
-  ipcMain.handle('nexus:info', event => {
-    if (event.sender !== window.webContents || event.senderFrame !== window.webContents.mainFrame) {
+  function assertSender(event) {
+    if (event.sender !== window.webContents || event.senderFrame !== window.webContents.mainFrame
+        || event.senderFrame.url !== allowedURL) {
       throw new Error('Origem não autorizada.');
     }
+  }
+  ipcMain.handle('nexus:info', event => {
+    assertSender(event);
     return { version: app.getVersion(), platform: process.platform };
   });
+  function projectHandler(operation) {
+    return async (event, ...args) => {
+      assertSender(event);
+      try { return { ok: true, value: await operation(...args) }; }
+      catch (error) { return { ok: false, error: { code: error.code, message: error.message } }; }
+    };
+  }
+  ipcMain.handle('nexus:projects:list', projectHandler((...args) => {
+    if (args.length) throw Object.assign(new Error('A listagem não recebe argumentos.'), { code: 'INVALID_INPUT' });
+    return projects.list();
+  }));
+  ipcMain.handle('nexus:projects:create', projectHandler((...args) => {
+    if (args.length !== 1) throw Object.assign(new Error('Informe os dados do projeto.'), { code: 'INVALID_INPUT' });
+    return projects.create(args[0]);
+  }));
   window.once('ready-to-show', () => window.show());
-  const devUrl = process.env.NEXUS_DEV_URL;
   if (devUrl === 'http://127.0.0.1:5173') window.loadURL(devUrl);
   else window.loadFile(path.join(__dirname, '..', 'dist', 'index.html'));
 });
