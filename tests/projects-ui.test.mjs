@@ -133,6 +133,16 @@ test('projetos: detalhes completos, datas, fechamento e foco por teclado sem alt
   await openOrion.focus();
   await page.keyboard.press('Enter');
   const dialog = page.getByRole('dialog', { name: 'Detalhes do projeto' });
+  async function verifyKeyboardCycle(key) {
+    let reachedReturn = false;
+    // Scrollable dialogs can be a native focus stop in addition to their buttons.
+    for (let step = 0; step < 4; step++) {
+      await page.keyboard.press(key);
+      assert.equal(await dialog.evaluate(element => element.contains(document.activeElement)), true);
+      if (await dialog.getByRole('button', { name: 'Voltar aos projetos' }).evaluate(element => element === document.activeElement)) reachedReturn = true;
+    }
+    assert.equal(reachedReturn, true, 'O botão de retorno deve ser alcançável pelo teclado.');
+  }
   await dialog.waitFor();
   assert.equal(await dialog.getByRole('heading', { name: 'Órion', exact: true }).count(), 1);
   assert.equal(await dialog.locator('.project-details-description').textContent(), description);
@@ -142,10 +152,8 @@ test('projetos: detalhes completos, datas, fechamento e foco por teclado sem alt
   await mkdir('artifacts', { recursive: true });
   await page.screenshot({ path: 'artifacts/nexus-detalhes.png', animations: 'disabled' });
   assert.equal(await dialog.getByRole('button', { name: 'Fechar detalhes' }).evaluate(element => element === document.activeElement), true);
-  await page.keyboard.press('Shift+Tab');
-  assert.equal(await dialog.getByRole('button', { name: 'Voltar aos projetos' }).evaluate(element => element === document.activeElement), true);
-  await page.keyboard.press('Tab');
-  assert.equal(await dialog.getByRole('button', { name: 'Fechar detalhes' }).evaluate(element => element === document.activeElement), true);
+  await verifyKeyboardCycle('Shift+Tab');
+  await verifyKeyboardCycle('Tab');
   await page.keyboard.press('Escape');
   assert.equal(await dialog.count(), 0);
   assert.equal(await openOrion.evaluate(element => element === document.activeElement), true);
@@ -156,7 +164,12 @@ test('projetos: detalhes completos, datas, fechamento e foco por teclado sem alt
   assert.equal(await dialog.locator('.project-details-description').textContent(), 'Sem descrição.');
   await dialog.getByRole('button', { name: 'Fechar detalhes' }).click();
   assert.equal(await openAtlas.evaluate(element => element === document.activeElement), true);
+  await state.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(1024, 720));
   await openOrion.click();
+  await dialog.waitFor();
+  await verifyKeyboardCycle('Shift+Tab');
+  await verifyKeyboardCycle('Tab');
+  await page.screenshot({ path: 'artifacts/nexus-detalhes-compacto.png', animations: 'disabled' });
   await dialog.getByRole('button', { name: 'Voltar aos projetos' }).click();
   assert.equal(await dialog.count(), 0);
   await openOrion.click();
