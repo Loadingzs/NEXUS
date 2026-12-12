@@ -18,7 +18,7 @@ Funciona agora:
 - Preferência persistente entre Ollama local, API externa e ambas as opções. Se o armazenamento não estiver disponível, a preferência funciona somente na sessão.
 - Processo de interface sem acesso direto ao Node.js; preload expõe somente operações específicas.
 
-Ainda não implementado na interface: edição/detalhes de projetos, notas, leitura de arquivos, chat, conexões
+Ainda não implementado na interface: edição de projetos, notas, leitura de arquivos, chat, conexões
 com provedores, armazenamento de chaves, agentes com ferramentas ou execução de automações.
 Nenhum dado é enviado a um modelo nesta etapa. A preferência de IA não configura uma conexão.
 
@@ -33,7 +33,13 @@ A listagem mostra os dados salvos neste dispositivo, inclusive após reiniciar o
 O formulário só fecha após a gravação confirmada. Erros preservam o preenchimento;
 envios repetidos enquanto a gravação está em andamento não criam cópias. Se a listagem
 não puder ser carregada, a tela mostra o erro e **Tentar novamente**, sem fingir que
-o catálogo está vazio. Não há edição ou abertura de detalhes individuais neste recorte.
+o catálogo está vazio.
+
+Cada cartão mostra uma prévia de até três linhas da descrição. **Ver detalhes** abre
+a descrição completa, preservando quebras de linha, e as datas de criação e atualização.
+A janela é somente leitura, pode ser fechada por `Esc`, pelos botões ou pelo fundo,
+e devolve o foco ao botão que a abriu. Abrir detalhes não altera os dados salvos.
+Ainda não há edição de projetos neste recorte.
 
 Nome obrigatório de até 80 caracteres; descrição opcional de até 2000. IDs e datas são
 gerados no desktop. O renderer não escolhe caminhos, IDs ou outros campos. O arquivo
@@ -76,9 +82,12 @@ usando diretórios temporários isolados. Confere o isolamento do renderer, nave
 central de comandos, preferência após recarga e projetos após reinício completo.
 Os cenários de interface também verificam criação, nome vazio, preservação do formulário
 em falha real de I/O, recuperação da listagem e apresentação de HTML como texto.
+Também verificam seleção dos detalhes, descrição completa, datas, navegação por teclado,
+fechamento e restauração de foco, sem modificar o arquivo de projetos.
 Os testes de unidade cobrem entradas inválidas, concorrência, falhas de escrita e
 preservação de dados corrompidos. Para executar só essa parte, use `npm run test:unit`.
-As capturas ficam em `artifacts/nexus-etapa-1.png` e `artifacts/nexus-projetos.png`.
+As capturas ficam em `artifacts/nexus-etapa-1.png`, `artifacts/nexus-projetos.png`
+e `artifacts/nexus-detalhes.png`.
 Não usa contas nem provedores de IA.
 
 ## Estrutura
