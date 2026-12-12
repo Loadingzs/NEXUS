@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Folder, Plus, RefreshCw, LoaderCircle } from 'lucide-react';
+import { Folder, Plus, RefreshCw, LoaderCircle, X, ArrowRight } from 'lucide-react';
 import type { Project } from './desktop';
 import './projects.css';
 
@@ -10,6 +10,8 @@ export default function ProjectsPage() {
   const [refresh, setRefresh] = useState(0);
   const [creating, setCreating] = useState(false);
   const [status, setStatus] = useState('');
+  const [selected, setSelected] = useState<Project | null>(null);
+  const detailsTrigger = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -48,8 +50,31 @@ export default function ProjectsPage() {
     {loading ? <p className="projects-loading" role="status"><LoaderCircle size={17} /> Carregando projetos…</p>
       : loadError ? <section className="project-load-error"><p role="alert">{loadError}</p><button className="project-secondary" onClick={() => setRefresh(value => value + 1)}><RefreshCw size={14} /> Tentar novamente</button></section>
       : projects.length === 0 ? <section className="projects-empty"><span className="feature-icon purple"><Folder size={25} strokeWidth={1.4} /></span><h2>Seu primeiro projeto começa aqui.</h2><p>Dê um nome à sua próxima ideia. Os projetos ficam salvos neste computador.</p>{!creating && <button className="project-secondary" onClick={() => { setCreating(true); setStatus(''); }}><Plus size={14} /> Criar meu primeiro projeto</button>}</section>
-      : <section aria-label="Projetos salvos"><p className="projects-count">{projects.length} {projects.length === 1 ? 'projeto neste dispositivo' : 'projetos neste dispositivo'}</p><div className="projects-grid">{[...projects].reverse().map(project => <article className="project-card" key={project.id} aria-labelledby={`project-${project.id}`}><span className="feature-icon purple"><Folder size={20} strokeWidth={1.5} /></span><h2 id={`project-${project.id}`}>{project.name}</h2><p className="project-description">{project.description || 'Sem descrição.'}</p><footer><span>LOCAL</span><time dateTime={project.createdAt}>Criado em {new Intl.DateTimeFormat('pt-BR').format(new Date(project.createdAt))}</time></footer></article>)}</div></section>}
+      : <section aria-label="Projetos salvos"><p className="projects-count">{projects.length} {projects.length === 1 ? 'projeto neste dispositivo' : 'projetos neste dispositivo'}</p><div className="projects-grid">{[...projects].reverse().map(project => <article className="project-card" key={project.id} aria-labelledby={`project-${project.id}`}><span className="feature-icon purple"><Folder size={20} strokeWidth={1.5} /></span><h2 id={`project-${project.id}`}>{project.name}</h2><p className="project-description">{project.description || 'Sem descrição.'}</p><footer><span>LOCAL</span><time dateTime={project.createdAt}>Criado em {new Intl.DateTimeFormat('pt-BR').format(new Date(project.createdAt))}</time></footer><button className="project-details-link" aria-label={`Ver detalhes de ${project.name}`} onClick={event => { detailsTrigger.current = event.currentTarget; setSelected(project); }}>Ver detalhes <ArrowRight size={14} /></button></article>)}</div></section>}
+    {selected && <ProjectDetails project={selected} onClose={() => { setSelected(null); detailsTrigger.current?.focus(); }} />}
   </>;
+}
+
+function ProjectDetails({ project, onClose }: { project: Project; onClose(): void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const element = dialog.current!;
+    element.showModal();
+    return () => element.close();
+  }, []);
+  function close() {
+    dialog.current?.close();
+    onClose();
+  }
+  const formatDate = (value: string) => new Intl.DateTimeFormat('pt-BR', { dateStyle: 'long', timeStyle: 'short' }).format(new Date(value));
+
+  return <dialog ref={dialog} className="project-details" aria-label="Detalhes do projeto" onCancel={event => { event.preventDefault(); close(); }} onClick={event => { if (event.target === dialog.current) close(); }}>
+    <header className="project-details-header"><div><p className="eyebrow">DETALHES DO PROJETO</p><h2>{project.name}</h2></div><button className="icon-button" aria-label="Fechar detalhes" onClick={close}><X size={18} /></button></header>
+    <div className="project-details-body"><h3>Descrição</h3><p className="project-details-description">{project.description || 'Sem descrição.'}</p>
+      <dl className="project-details-dates"><div><dt>Criado em</dt><dd><time dateTime={project.createdAt}>{formatDate(project.createdAt)}</time></dd></div><div><dt>Atualizado em</dt><dd><time dateTime={project.updatedAt}>{formatDate(project.updatedAt)}</time></dd></div></dl>
+    </div>
+    <footer className="project-details-footer"><span>Salvo neste dispositivo</span><button className="project-secondary" onClick={close}>Voltar aos projetos</button></footer>
+  </dialog>;
 }
 
 function NewProjectForm({ onCreated, onCancel }: { onCreated(project: Project): void; onCancel(): void }) {

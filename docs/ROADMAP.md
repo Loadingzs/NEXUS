@@ -18,7 +18,12 @@ Segundo recorte: formulário de criação e listagem conectados à API, com esta
 carregamento, vazio e erro. Preservação do preenchimento após falha, bloqueio de envio
 duplicado e testes do fluxo pela interface, incluindo reinício completo.
 
-Próximo recorte: abrir os detalhes de um projeto e preparar a edição de nome/descrição.
+Terceiro recorte: detalhes individuais somente leitura, com descrição completa e datas,
+fechamento acessível e foco devolvido ao cartão de origem. Os cartões mantêm uma prévia
+curta da descrição para facilitar a leitura da listagem.
+
+Próximo recorte: editar nome e descrição de um projeto, preservando a criação e
+atualizando a data de alteração somente após uma gravação confirmada.
 A Etapa 2 continua em andamento, e estes recortes não são considerados incorporados
 enquanto estiverem apenas em PR.
 
