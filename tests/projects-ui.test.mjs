@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { _electron as electron } from 'playwright';
-import { mkdtemp, mkdir, rm, rmdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, rm, rmdir, readFile, writeFile, rename } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
@@ -73,6 +73,68 @@ test('projetos: validação, envio duplicado, listagem, texto escapado e reiníc
   await page.getByRole('heading', { name: literal, exact: true }).waitFor();
   assert.equal(await page.locator('.project-card img').count(), 0);
   assert.equal(await page.getByRole('article').count(), 2);
+});
+
+test('projetos: edição, cancelamento, falha recuperável e reinício preservam identidade e criação', { timeout: 60000 }, async t => {
+  const initial = { id: randomUUID(), name: 'Atlas', description: 'Original.', createdAt: '2026-12-01T12:00:00.000Z', updatedAt: '2026-12-01T12:00:00.000Z' };
+  const original = JSON.stringify({ version: 1, projects: [initial] });
+  const state = await desktop(t, file => writeFile(file, original));
+  let page = state.page;
+  await page.getByRole('button', { name: 'Ver detalhes de Atlas', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Detalhes do projeto' });
+  await dialog.getByRole('button', { name: 'Editar projeto', exact: true }).click();
+  assert.equal(await dialog.getByRole('textbox', { name: /Nome do projeto/ }).inputValue(), 'Atlas');
+  assert.equal(await dialog.getByRole('textbox', { name: /Descrição/ }).inputValue(), 'Original.');
+  assert.equal(await dialog.getByRole('textbox', { name: /Nome do projeto/ }).evaluate(element => element === document.activeElement), true);
+  await dialog.getByRole('textbox', { name: /Nome do projeto/ }).fill('Descartar');
+  await dialog.getByRole('button', { name: 'Cancelar', exact: true }).click();
+  assert.equal(await readFile(state.file, 'utf8'), original);
+  assert.equal(await dialog.getByRole('button', { name: 'Editar projeto', exact: true }).evaluate(element => element === document.activeElement), true);
+
+  await dialog.getByRole('button', { name: 'Editar projeto', exact: true }).click();
+  await dialog.getByRole('textbox', { name: /Nome do projeto/ }).fill(' ');
+  await dialog.getByRole('button', { name: 'Salvar alterações' }).click();
+  await dialog.getByRole('alert').filter({ hasText: 'Informe um nome' }).waitFor();
+  assert.equal(await readFile(state.file, 'utf8'), original);
+  const name = 'Atlas atualizado <img src=x onerror=alert(1)>';
+  const description = 'Novos objetivos.\nSegunda linha.';
+  await dialog.getByRole('textbox', { name: /Nome do projeto/ }).fill(name);
+  await dialog.getByRole('textbox', { name: /Descrição/ }).fill(description);
+  // Produce real I/O failure only inside this disposable fixture; preserve the original bytes.
+  const backup = path.join(state.data, 'preservado.json');
+  await rename(state.file, backup);
+  await mkdir(state.file);
+  await dialog.getByRole('button', { name: 'Salvar alterações' }).click();
+  await dialog.getByRole('alert').filter({ hasText: 'Não foi possível acessar' }).waitFor();
+  assert.equal(await dialog.getByRole('textbox', { name: /Nome do projeto/ }).inputValue(), name);
+  assert.equal(await dialog.getByRole('textbox', { name: /Descrição/ }).inputValue(), description);
+  assert.equal(await dialog.getByRole('status').count(), 0);
+  assert.equal(await readFile(backup, 'utf8'), original);
+  await rmdir(state.file);
+  await rename(backup, state.file);
+  await dialog.getByRole('form', { name: 'Editar projeto' }).evaluate(form => { form.requestSubmit(); form.requestSubmit(); });
+  await dialog.getByRole('status').filter({ hasText: 'Projeto salvo' }).waitFor();
+  assert.equal(await dialog.getByRole('form').count(), 0);
+  assert.equal(await dialog.getByRole('heading', { name, exact: true }).count(), 1);
+  assert.equal(await dialog.locator('.project-details-description').textContent(), description);
+  assert.equal(await dialog.locator('img').count(), 0);
+  const saved = JSON.parse(await readFile(state.file, 'utf8')).projects;
+  assert.equal(saved.length, 1);
+  assert.equal(saved[0].id, initial.id);
+  assert.equal(saved[0].createdAt, initial.createdAt);
+  assert.ok(Date.parse(saved[0].updatedAt) > Date.parse(initial.updatedAt));
+  assert.equal(await dialog.locator('time').nth(1).getAttribute('datetime'), saved[0].updatedAt);
+  await dialog.getByRole('button', { name: 'Editar projeto', exact: true }).click();
+  await mkdir('artifacts', { recursive: true });
+  await page.screenshot({ path: 'artifacts/nexus-edicao.png', animations: 'disabled' });
+  await dialog.getByRole('button', { name: 'Cancelar', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Voltar aos projetos' }).click();
+  assert.equal(await page.getByRole('article', { name, exact: true }).count(), 1);
+  await state.restart();
+  page = state.page;
+  await page.getByRole('button', { name: `Ver detalhes de ${name}`, exact: true }).click();
+  assert.equal(await page.getByRole('dialog').locator('.project-details-description').textContent(), description);
+  assert.deepEqual(JSON.parse(await readFile(state.file, 'utf8')).projects, saved);
 });
 
 test('projetos: falha real de armazenamento mantém formulário e permite tentar novamente', { timeout: 60000 }, async t => {

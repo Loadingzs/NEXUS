@@ -18,13 +18,14 @@ Funciona agora:
 - Preferência persistente entre Ollama local, API externa e ambas as opções. Se o armazenamento não estiver disponível, a preferência funciona somente na sessão.
 - Processo de interface sem acesso direto ao Node.js; preload expõe somente operações específicas.
 
-Ainda não implementado na interface: edição de projetos, notas, leitura de arquivos, chat, conexões
+Ainda não implementado na interface: notas, leitura de arquivos, chat, conexões
 com provedores, armazenamento de chaves, agentes com ferramentas ou execução de automações.
 Nenhum dado é enviado a um modelo nesta etapa. A preferência de IA não configura uma conexão.
 
 ## Etapa 2 — Base de projetos locais (em andamento)
 
-O processo desktop já oferece `listProjects()` e `createProject({ name, description })`
+O processo desktop oferece `listProjects()`, `createProject({ name, description })`
+e `updateProject(id, { name, description })`
 no bridge `window.nexus`. Retornam `{ ok: true, value }` ou
 `{ ok: false, error: { code, message } }`. A tela **Projetos** está conectada a essa API:
 use **Novo projeto**, informe nome e descrição opcional e selecione **Criar projeto**.
@@ -37,12 +38,18 @@ o catálogo está vazio.
 
 Cada cartão mostra uma prévia de até três linhas da descrição. **Ver detalhes** abre
 a descrição completa, preservando quebras de linha, e as datas de criação e atualização.
-A janela é somente leitura, pode ser fechada por `Esc`, pelos botões ou pelo fundo,
+A janela pode ser fechada por `Esc`, pelos botões ou pelo fundo,
 e devolve o foco ao botão que a abriu. Abrir detalhes não altera os dados salvos.
-Ainda não há edição de projetos neste recorte.
+Use **Editar projeto** nos detalhes para alterar nome e descrição. **Salvar alterações**
+atualiza os detalhes e o cartão somente após confirmação do desktop. **Cancelar** descarta
+o preenchimento sem alterar o arquivo. Falhas mantêm os campos para tentar novamente.
+Durante a gravação, os campos e o fechamento ficam bloqueados para evitar envios ou
+fechamentos acidentais. O ID e a data de criação permanecem; a data de atualização só
+muda ao salvar uma alteração real. Salvar os mesmos valores não regrava o arquivo.
 
 Nome obrigatório de até 80 caracteres; descrição opcional de até 2000. IDs e datas são
-gerados no desktop. O renderer não escolhe caminhos, IDs ou outros campos. O arquivo
+gerados no desktop. Na edição, a interface informa o ID existente; somente nome e
+descrição são aceitos como novos valores, sem caminhos ou metadados adicionais. O arquivo
 `projects.json`, com esquema versionado, fica no diretório de dados do aplicativo
 (`app.getPath('userData')`), separado do repositório. Não há envio à nuvem.
 
@@ -84,10 +91,13 @@ Os cenários de interface também verificam criação, nome vazio, preservação
 em falha real de I/O, recuperação da listagem e apresentação de HTML como texto.
 Também verificam seleção dos detalhes, descrição completa, datas, navegação por teclado,
 fechamento e restauração de foco, sem modificar o arquivo de projetos.
+O fluxo de edição verifica preenchimento inicial, cancelamento, falha real de I/O com
+nova tentativa, atualização dos detalhes e cartão, identidade e criação preservadas
+e persistência após reinício. O bridge também rejeita edição por origem não autorizada.
 Os testes de unidade cobrem entradas inválidas, concorrência, falhas de escrita e
 preservação de dados corrompidos. Para executar só essa parte, use `npm run test:unit`.
 As capturas ficam em `artifacts/nexus-etapa-1.png`, `artifacts/nexus-projetos.png`
-e `artifacts/nexus-detalhes.png`.
+e `artifacts/nexus-detalhes.png`; o formulário de edição fica em `artifacts/nexus-edicao.png`.
 Não usa contas nem provedores de IA.
 
 ## Estrutura

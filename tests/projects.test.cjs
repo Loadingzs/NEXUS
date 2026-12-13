@@ -137,3 +137,68 @@ test('erro de leitura é informado sem expor caminho nem transformar o estado em
   const { store } = await fixture(t, io);
   await assert.rejects(store.list(), { code: 'STORAGE_ERROR', message: 'Não foi possível acessar os projetos. Tente novamente.' });
 });
+
+test('edição preserva identidade, criação e outros projetos, persistindo em outra instância', async t => {
+  const { store, file } = await fixture(t);
+  const initial = await store.create({ name: 'Inicial', description: 'Antes' });
+  const other = await store.create({ name: 'Outro' });
+  const updated = await store.update(initial.id, { name: '  Editado  ', description: '  Nova\ndescrição  ' });
+  assert.deepEqual(updated, { ...initial, name: 'Editado', description: 'Nova\ndescrição', updatedAt: updated.updatedAt });
+  assert.ok(Date.parse(updated.updatedAt) > Date.parse(initial.updatedAt));
+  assert.deepEqual(await createProjectStore(file).list(), [updated, other]);
+  const original = await fs.readFile(file, 'utf8');
+  assert.deepEqual(await store.update(initial.id, { name: ' Editado ', description: 'Nova\ndescrição' }), updated);
+  assert.equal(await fs.readFile(file, 'utf8'), original, 'Salvar sem alterações não muda datas nem o arquivo.');
+  assert.equal((await store.update(initial.id, { name: 'Editado' })).description, '');
+});
+
+test('edição rejeita ID, campos e projeto inexistentes sem alterar o arquivo', async t => {
+  const { store, file } = await fixture(t);
+  const initial = await store.create({ name: 'Inicial' });
+  const original = await fs.readFile(file, 'utf8');
+  for (const id of [null, {}, [], '../arquivo', 42, '']) {
+    await assert.rejects(store.update(id, { name: 'Novo' }), { code: 'INVALID_INPUT' });
+  }
+  for (const input of [null, {}, { name: ' ' }, { name: 'a'.repeat(81) },
+    { name: 'Novo', description: 'a'.repeat(2001) }, { name: 'Novo', description: null },
+    ...['id', 'createdAt', 'updatedAt', 'path'].map(key => ({ name: 'Novo', [key]: 'controlado' }))]) {
+    await assert.rejects(store.update(initial.id, input), { code: 'INVALID_INPUT' });
+  }
+  await assert.rejects(store.update(randomUUID(), { name: 'Novo' }), { code: 'NOT_FOUND' });
+  assert.equal(await fs.readFile(file, 'utf8'), original);
+});
+
+test('edição com falha não muda campos ou datas e a fila permite repetir', async t => {
+  let fail = false;
+  const io = { ...fs, rename: async (...args) => {
+    if (fail) throw new Error('falha de gravação');
+    return fs.rename(...args);
+  } };
+  const { store, file, root } = await fixture(t, io);
+  const initial = await store.create({ name: 'Inicial' });
+  const original = await fs.readFile(file, 'utf8');
+  fail = true;
+  await assert.rejects(store.update(initial.id, { name: 'Editado' }), { code: 'STORAGE_ERROR' });
+  assert.equal(await fs.readFile(file, 'utf8'), original);
+  assert.deepEqual(await store.list(), [initial]);
+  assert.deepEqual(await fs.readdir(root), ['projects.json']);
+  fail = false;
+  const edits = Array.from({ length: 10 }, (_, i) => store.update(initial.id, { name: `Edição ${i}` }));
+  const listing = store.list();
+  const saved = await Promise.all(edits);
+  assert.deepEqual(await listing, [saved.at(-1)]);
+  assert.ok(saved.every((project, i) => Date.parse(project.updatedAt) > Date.parse(i ? saved[i - 1].updatedAt : initial.updatedAt)));
+});
+
+test('edição preserva arquivo corrompido e datas ordenadas com relógio atrasado', async t => {
+  const { store, file } = await fixture(t);
+  const initial = await store.create({ name: 'Inicial' });
+  const future = { ...initial, updatedAt: '2099-01-01T00:00:00.000Z' };
+  await fs.writeFile(file, JSON.stringify({ version: 1, projects: [future] }));
+  const saved = await store.update(initial.id, { name: 'Editado' });
+  assert.ok(Date.parse(saved.updatedAt) > Date.parse(future.updatedAt));
+  assert.equal(saved.createdAt, initial.createdAt);
+  await fs.writeFile(file, '{incompleto');
+  await assert.rejects(store.update(initial.id, { name: 'Novo' }), { code: 'INVALID_DATA' });
+  assert.equal(await fs.readFile(file, 'utf8'), '{incompleto');
+});
