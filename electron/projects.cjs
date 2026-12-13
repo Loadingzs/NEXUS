@@ -105,6 +105,23 @@ function createProjectStore(file, { io = fs } = {}) {
       await write(document);
       return project;
     }),
+    update: (id, input) => guarded(async () => {
+      if (typeof id !== 'string' || !UUID.test(id)) {
+        throw new ProjectError('INVALID_INPUT', 'Informe um identificador de projeto válido.');
+      }
+      const values = validateInput(input);
+      const document = await read();
+      const index = document.projects.findIndex(project => project.id === id);
+      if (index === -1) throw new ProjectError('NOT_FOUND', 'O projeto não foi encontrado.');
+      const previous = document.projects[index];
+      if (previous.name === values.name && previous.description === values.description) return previous;
+      // Keep dates ordered even if the system clock moved backwards.
+      const updatedAt = new Date(Math.max(Date.now(), Date.parse(previous.updatedAt) + 1)).toISOString();
+      const project = { ...previous, ...values, updatedAt };
+      document.projects[index] = project;
+      await write(document);
+      return project;
+    }),
   };
 }
 

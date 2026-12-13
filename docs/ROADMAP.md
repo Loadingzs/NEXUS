@@ -22,10 +22,15 @@ Terceiro recorte: detalhes individuais somente leitura, com descrição completa
 fechamento acessível e foco devolvido ao cartão de origem. Os cartões mantêm uma prévia
 curta da descrição para facilitar a leitura da listagem.
 
-Próximo recorte: editar nome e descrição de um projeto, preservando a criação e
-atualizando a data de alteração somente após uma gravação confirmada.
+Quarto recorte: edição de nome e descrição pelos detalhes, com formulário preenchido,
+cancelamento e nova tentativa após falha. Preserva ID e criação; a interface só confirma
+os novos dados após gravar. Salvar sem alterações preserva também a data de atualização.
+Testes cobrem validação, gravações serializadas, falha sem perda e reinício completo.
 A Etapa 2 continua em andamento, e estes recortes não são considerados incorporados
 enquanto estiverem apenas em PR.
+
+Após a revisão e incorporação da edição, o próximo recorte será a base de notas
+vinculadas a projetos da Etapa 3, mantendo o desenvolvimento incremental.
 
 Entregar um primeiro fluxo completo: criar um projeto, listar e abrir seus detalhes,
 editar nome/descrição e confirmar que os dados continuam após reiniciar o aplicativo.
