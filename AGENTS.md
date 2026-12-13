@@ -33,7 +33,8 @@ Instruções explícitas do usuário têm precedência sobre este arquivo.
 ## Limites desta versão
 
 A Etapa 1 é a estrutura desktop e navegação. A Etapa 2 já tem criação e listagem
-de projetos pela interface, conectadas ao IPC e à persistência local. Edição e detalhes
-individuais ainda não estão implementados. Notas, chat e automações também não.
+de projetos pela interface, conectadas ao IPC e à persistência local. Os detalhes
+individuais podem ser consultados em uma janela somente leitura. A edição de projetos
+ainda não está implementada. Notas, chat e automações também não.
 A preferência de provedor salva no navegador não representa uma conexão configurada.
 Evolua isso na sequência do roteiro, considerando também os PRs pendentes.

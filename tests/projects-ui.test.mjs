@@ -4,6 +4,7 @@ import { _electron as electron } from 'playwright';
 import { mkdtemp, mkdir, rm, rmdir, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { randomUUID } from 'node:crypto';
 
 async function desktop(t, prepare = async () => {}) {
   const data = await mkdtemp(path.join(tmpdir(), 'nexus-projects-ui-'));
@@ -107,4 +108,74 @@ test('projetos: falha de leitura não simula lista vazia e pode ser recuperada p
   await page.getByRole('button', { name: 'Tentar novamente' }).click();
   await page.getByRole('heading', { name: 'Seu primeiro projeto começa aqui.' }).waitFor();
   assert.equal(await page.getByRole('button', { name: 'Novo projeto', exact: true }).isEnabled(), true);
+});
+
+test('projetos: detalhes completos, datas, fechamento e foco por teclado sem alterar os dados', { timeout: 60000 }, async t => {
+  const description = [
+    'Objetivo: organizar uma pesquisa fictícia.',
+    ...Array.from({ length: 8 }, (_, index) => `Etapa ${index + 1}: registrar descobertas e próximos passos.`),
+    '<img src=x onerror=alert(1)>',
+    'Última linha: conferir a descrição completa.',
+  ].join('\n');
+  const createdAt = '2026-12-01T12:00:00.000Z';
+  const updatedAt = '2026-12-10T15:30:00.000Z';
+  const projects = [
+    { id: randomUUID(), name: 'Atlas', description: '', createdAt, updatedAt },
+    { id: randomUUID(), name: 'Órion', description, createdAt, updatedAt },
+  ];
+  const original = JSON.stringify({ version: 1, projects });
+  const state = await desktop(t, file => writeFile(file, original));
+  const page = state.page;
+  const openOrion = page.getByRole('button', { name: 'Ver detalhes de Órion', exact: true });
+  await openOrion.waitFor();
+  const clipped = await page.getByRole('article', { name: 'Órion' }).locator('.project-description').evaluate(element => element.scrollHeight > element.clientHeight);
+  assert.equal(clipped, true);
+  await openOrion.focus();
+  await page.keyboard.press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'Detalhes do projeto' });
+  async function verifyKeyboardCycle(key) {
+    let reachedReturn = false;
+    // Scrollable dialogs can be a native focus stop in addition to their buttons.
+    for (let step = 0; step < 4; step++) {
+      await page.keyboard.press(key);
+      assert.equal(await dialog.evaluate(element => element.contains(document.activeElement)), true);
+      if (await dialog.getByRole('button', { name: 'Voltar aos projetos' }).evaluate(element => element === document.activeElement)) reachedReturn = true;
+    }
+    assert.equal(reachedReturn, true, 'O botão de retorno deve ser alcançável pelo teclado.');
+  }
+  await dialog.waitFor();
+  assert.equal(await dialog.getByRole('heading', { name: 'Órion', exact: true }).count(), 1);
+  assert.equal(await dialog.locator('.project-details-description').textContent(), description);
+  assert.equal(await dialog.locator('time').nth(0).getAttribute('datetime'), createdAt);
+  assert.equal(await dialog.locator('time').nth(1).getAttribute('datetime'), updatedAt);
+  assert.equal(await dialog.locator('img').count(), 0);
+  await mkdir('artifacts', { recursive: true });
+  await page.screenshot({ path: 'artifacts/nexus-detalhes.png', animations: 'disabled' });
+  assert.equal(await dialog.getByRole('button', { name: 'Fechar detalhes' }).evaluate(element => element === document.activeElement), true);
+  await verifyKeyboardCycle('Shift+Tab');
+  await verifyKeyboardCycle('Tab');
+  await page.keyboard.press('Escape');
+  assert.equal(await dialog.count(), 0);
+  assert.equal(await openOrion.evaluate(element => element === document.activeElement), true);
+
+  const openAtlas = page.getByRole('button', { name: 'Ver detalhes de Atlas', exact: true });
+  await openAtlas.click();
+  await dialog.getByRole('heading', { name: 'Atlas', exact: true }).waitFor();
+  assert.equal(await dialog.locator('.project-details-description').textContent(), 'Sem descrição.');
+  await dialog.getByRole('button', { name: 'Fechar detalhes' }).click();
+  assert.equal(await openAtlas.evaluate(element => element === document.activeElement), true);
+  await state.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(1024, 720));
+  await openOrion.click();
+  await dialog.waitFor();
+  await verifyKeyboardCycle('Shift+Tab');
+  await verifyKeyboardCycle('Tab');
+  await page.screenshot({ path: 'artifacts/nexus-detalhes-compacto.png', animations: 'disabled' });
+  await dialog.getByRole('button', { name: 'Voltar aos projetos' }).click();
+  assert.equal(await dialog.count(), 0);
+  await openOrion.click();
+  const bounds = await dialog.boundingBox();
+  await page.mouse.click(bounds.x - 10, bounds.y + 20);
+  assert.equal(await dialog.count(), 0);
+  assert.equal(await openOrion.evaluate(element => element === document.activeElement), true);
+  assert.equal(await readFile(state.file, 'utf8'), original);
 });
