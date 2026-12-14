@@ -7,4 +7,5 @@ contextBridge.exposeInMainWorld('nexus', {
   updateProject: (id, input) => ipcRenderer.invoke('nexus:projects:update', id, input),
   listNotes: projectId => ipcRenderer.invoke('nexus:notes:list', projectId),
   createNote: (projectId, input) => ipcRenderer.invoke('nexus:notes:create', projectId, input),
+  updateNote: (projectId, id, input) => ipcRenderer.invoke('nexus:notes:update', projectId, id, input),
 });

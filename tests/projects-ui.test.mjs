@@ -35,6 +35,76 @@ async function desktop(t, prepare = async () => {}) {
   return state;
 }
 
+test('notas: editar, cancelar, recuperar falha e reiniciar preserva identidade e criação', { timeout: 60000 }, async t => {
+  const project = { id: randomUUID(), name: 'Atlas', description: '', createdAt: '2026-12-01T12:00:00.000Z', updatedAt: '2026-12-01T12:00:00.000Z' };
+  const note = { id: randomUUID(), projectId: project.id, title: 'Decisão inicial', content: 'Texto original.\nSegunda linha.', createdAt: '2026-12-02T12:00:00.000Z' };
+  const original = JSON.stringify({ version: 1, notes: [note] });
+  const state = await desktop(t, async file => {
+    await writeFile(file, JSON.stringify({ version: 1, projects: [project] }));
+    await writeFile(path.join(path.dirname(file), 'notes.json'), original);
+  });
+  let page = state.page;
+  const file = path.join(state.data, 'notes.json');
+  await page.getByRole('button', { name: 'Ver detalhes de Atlas', exact: true }).click();
+  await page.getByRole('button', { name: 'Notas do projeto', exact: true }).click();
+  await page.locator('.project-note summary').click();
+  const edit = page.getByRole('button', { name: `Editar nota ${note.title}`, exact: true });
+  await edit.focus();
+  await page.keyboard.press('Enter');
+  const titleInput = page.getByRole('textbox', { name: 'Título da nota' });
+  const contentInput = page.getByRole('textbox', { name: 'Conteúdo da nota' });
+  assert.equal(await titleInput.inputValue(), note.title);
+  assert.equal(await contentInput.inputValue(), note.content);
+  assert.equal(await titleInput.evaluate(element => element === document.activeElement), true);
+  assert.equal(await page.getByRole('button', { name: 'Nova nota' }).isDisabled(), true);
+  await titleInput.fill('Descartar');
+  await page.getByRole('button', { name: 'Cancelar nota' }).click();
+  assert.equal(await readFile(file, 'utf8'), original);
+  assert.equal(await edit.evaluate(element => element === document.activeElement), true);
+  await edit.click();
+  await contentInput.fill('  ');
+  await page.getByRole('button', { name: 'Salvar alterações da nota' }).click();
+  await page.getByRole('alert').filter({ hasText: 'Informe título e conteúdo' }).waitFor();
+  assert.equal(await readFile(file, 'utf8'), original);
+  const title = 'Decisão revisada <img src=x onerror=alert(1)>';
+  const content = 'Novo contexto.\n<script>alert(1)</script>\nÚltima linha.';
+  await titleInput.fill(`  ${title}  `);
+  await contentInput.fill(content);
+  await state.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(1024, 720));
+  await mkdir('artifacts', { recursive: true });
+  await page.screenshot({ path: 'artifacts/nexus-notas-edicao.png', animations: 'disabled' });
+  // Trigger real I/O failure only in the temporary test directory.
+  const backup = path.join(state.data, 'notes-preservadas.json');
+  await rename(file, backup);
+  await mkdir(file);
+  await page.getByRole('button', { name: 'Salvar alterações da nota' }).click();
+  await page.getByRole('alert').filter({ hasText: 'Não foi possível acessar as notas' }).waitFor();
+  assert.equal(await titleInput.inputValue(), `  ${title}  `);
+  assert.equal(await contentInput.inputValue(), content);
+  assert.equal(await page.locator('.project-note summary').textContent(), note.title);
+  assert.equal(await page.getByRole('status').filter({ hasText: 'Alterações da nota salvas' }).count(), 0);
+  assert.equal(await readFile(backup, 'utf8'), original);
+  await rmdir(file);
+  await rename(backup, file);
+  await page.getByRole('form', { name: 'Editar nota' }).evaluate(form => { form.requestSubmit(); form.requestSubmit(); });
+  await page.getByRole('status').filter({ hasText: 'Alterações da nota salvas' }).waitFor();
+  assert.equal(await page.getByRole('form', { name: 'Editar nota' }).count(), 0);
+  assert.equal(await page.locator('.project-note summary').textContent(), title);
+  assert.equal(await page.locator('.project-note > p').textContent(), content);
+  assert.equal(await page.locator('.project-note img, .project-note script').count(), 0);
+  const expected = { ...note, title, content };
+  assert.deepEqual(JSON.parse(await readFile(file, 'utf8')), { version: 1, notes: [expected] });
+  assert.equal(await page.locator('.project-note time').getAttribute('datetime'), note.createdAt);
+  assert.equal(await page.getByRole('button', { name: `Editar nota ${title}`, exact: true }).evaluate(element => element === document.activeElement), true);
+  await state.restart();
+  page = state.page;
+  await page.getByRole('button', { name: 'Ver detalhes de Atlas', exact: true }).click();
+  await page.getByRole('button', { name: 'Notas do projeto', exact: true }).click();
+  await page.locator('.project-note summary').click();
+  assert.equal(await page.locator('.project-note > p').textContent(), content);
+  assert.deepEqual(JSON.parse(await readFile(file, 'utf8')).notes, [expected]);
+});
+
 test('notas: criar, cancelar, validar, consultar texto seguro e separar projetos após reinício', { timeout: 60000 }, async t => {
   const projects = ['Atlas', 'Órion'].map(name => ({ id: randomUUID(), name, description: '', createdAt: '2026-12-01T12:00:00.000Z', updatedAt: '2026-12-01T12:00:00.000Z' }));
   const projectBytes = JSON.stringify({ version: 1, projects });
