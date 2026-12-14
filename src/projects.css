@@ -49,3 +49,12 @@
 .project-details-body > .project-form { margin-bottom: 0; }
 .project-details-footer { display: flex; align-items: center; justify-content: space-between; gap: 15px; padding: 18px 26px; border-top: 1px solid #ffffff0b; }
 .project-details-footer > span { color: #85708f; font-size: 10px; }
+.project-notes-open { margin-left: 10px; }
+.project-notes-heading { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 24px; }
+.project-notes-heading h3 { font-size: 17px; color: #e4d8ed; }
+.project-notes-heading p, .project-notes-empty { color: #a390b1; font-size: 12px; line-height: 1.8; margin-top: 8px; }
+.project-notes-list { display: grid; gap: 12px; }
+.project-note { padding: 16px; background: #100e1460; border: 1px solid #b394d51c; border-radius: 8px; }
+.project-note summary { cursor: pointer; color: #d6c4e3; font-size: 13px; line-height: 1.7; overflow-wrap: anywhere; }
+.project-note p { white-space: pre-wrap; overflow-wrap: anywhere; color: #b7a4c4; font-size: 12px; line-height: 1.9; margin: 16px 0; }
+.project-note time { display: block; color: #8d769e; font-size: 10px; }

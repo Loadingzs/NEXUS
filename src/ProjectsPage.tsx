@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Folder, Plus, RefreshCw, LoaderCircle, X, ArrowRight } from 'lucide-react';
 import type { Project } from './desktop';
+import ProjectNotes from './ProjectNotes';
 import './projects.css';
 
 export default function ProjectsPage() {
@@ -61,9 +62,16 @@ export default function ProjectsPage() {
 function ProjectDetails({ project, onUpdated, onClose }: { project: Project; onUpdated(project: Project): void; onClose(): void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [editing, setEditing] = useState(false);
+  const [notesOpen, setNotesOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState('');
   const editButton = useRef<HTMLButtonElement>(null);
+  const notesButton = useRef<HTMLButtonElement>(null);
+  const wasNotesOpen = useRef(false);
+  useEffect(() => {
+    if (!notesOpen && wasNotesOpen.current) notesButton.current?.focus();
+    wasNotesOpen.current = notesOpen;
+  }, [notesOpen]);
   const wasEditing = useRef(false);
   useEffect(() => {
     if (!editing && wasEditing.current) editButton.current?.focus();
@@ -85,15 +93,16 @@ function ProjectDetails({ project, onUpdated, onClose }: { project: Project; onU
     <header className="project-details-header"><div><p className="eyebrow">DETALHES DO PROJETO</p><h2>{project.name}</h2></div><button className="icon-button" aria-label="Fechar detalhes" onClick={close} disabled={saving}><X size={18} /></button></header>
     <div className="project-details-body">
       {status && <p className="project-success" role="status">{status}</p>}
-      {editing ? <ProjectForm project={project} onBusyChange={setSaving} onSaved={updated => {
+      {notesOpen ? <ProjectNotes projectId={project.id} onBusyChange={setSaving} /> : editing ? <ProjectForm project={project} onBusyChange={setSaving} onSaved={updated => {
         onUpdated(updated);
         setEditing(false);
         setStatus('Projeto salvo neste dispositivo.');
       }} onCancel={() => setEditing(false)} /> : <><h3>Descrição</h3><p className="project-details-description">{project.description || 'Sem descrição.'}</p>
       <dl className="project-details-dates"><div><dt>Criado em</dt><dd><time dateTime={project.createdAt}>{formatDate(project.createdAt)}</time></dd></div><div><dt>Atualizado em</dt><dd><time dateTime={project.updatedAt}>{formatDate(project.updatedAt)}</time></dd></div></dl>
       <button ref={editButton} className="project-secondary" onClick={() => { setEditing(true); setStatus(''); }}>Editar projeto</button></>}
+      {!editing && !notesOpen && <button ref={notesButton} className="project-secondary project-notes-open" onClick={() => { setNotesOpen(true); setStatus(''); }}>Notas do projeto</button>}
     </div>
-    {!editing && <footer className="project-details-footer"><span>Salvo neste dispositivo</span><button className="project-secondary" onClick={close}>Voltar aos projetos</button></footer>}
+    {!editing && <footer className="project-details-footer">{notesOpen ? <button className="project-secondary" disabled={saving} onClick={() => setNotesOpen(false)}>Voltar aos detalhes</button> : <span>Salvo neste dispositivo</span>}<button className="project-secondary" disabled={saving} onClick={close}>Voltar aos projetos</button></footer>}
   </dialog>;
 }
 

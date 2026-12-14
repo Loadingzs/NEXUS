@@ -8,7 +8,7 @@
 - Preferência persistente de IA local, API externa ou ambas.
 - Build e teste com o Electron real.
 
-## Etapa 2 — Projetos locais: em andamento
+## Etapa 2 — Projetos locais: concluída
 
 Primeiro recorte: persistência local versionada e operações IPC restritas de criação
 e listagem. Validação de campos, gravação serializada por arquivo temporário, preservação
@@ -26,11 +26,8 @@ Quarto recorte: edição de nome e descrição pelos detalhes, com formulário p
 cancelamento e nova tentativa após falha. Preserva ID e criação; a interface só confirma
 os novos dados após gravar. Salvar sem alterações preserva também a data de atualização.
 Testes cobrem validação, gravações serializadas, falha sem perda e reinício completo.
-A Etapa 2 continua em andamento, e estes recortes não são considerados incorporados
-enquanto estiverem apenas em PR.
-
-Após a revisão e incorporação da edição, o próximo recorte será a base de notas
-vinculadas a projetos da Etapa 3, mantendo o desenvolvimento incremental.
+Os quatro recortes foram incorporados até o PR #3. O fluxo de criação, listagem,
+detalhes e edição está validado, inclusive após reinício completo.
 
 Entregar um primeiro fluxo completo: criar um projeto, listar e abrir seus detalhes,
 editar nome/descrição e confirmar que os dados continuam após reiniciar o aplicativo.
@@ -39,10 +36,19 @@ Começar pela persistência local e por operações IPC validadas. Depois conect
 à criação e edição. Testar também entrada inválida, falha de gravação e recarga.
 Não ler pastas pessoais ou iniciar integrações de IA nesta etapa.
 
-## Etapa 3 — Memória
+## Etapa 3 — Memória: em andamento
 
 Notas vinculadas a projetos, edição, persistência e busca textual local. Contexto
 visível para o usuário; ainda sem envio automático para modelos.
+
+Primeiro recorte: criar e consultar notas nos detalhes de cada projeto. Persistência
+local em arquivo versionado separado, validação de projeto e campos, gravação atômica
+serializada e IPC restrito. A interface preserva os campos após falha e diferencia
+carregamento, catálogo vazio e erro. Testes cobrem isolamento entre projetos, reinício,
+cancelamento e falhas de I/O. Este recorte só será considerado incorporado após merge.
+
+Próximos recortes: edição de notas e, depois, busca textual local. Sem leitura automática
+de pastas nem integração de IA nesta etapa.
 
 ## Etapa 4 — IA local e por API
 
