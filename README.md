@@ -18,11 +18,11 @@ Funciona agora:
 - Preferência persistente entre Ollama local, API externa e ambas as opções. Se o armazenamento não estiver disponível, a preferência funciona somente na sessão.
 - Processo de interface sem acesso direto ao Node.js; preload expõe somente operações específicas.
 
-Ainda não implementado na interface: notas, leitura de arquivos, chat, conexões
+Ainda não implementado na interface: edição e busca de notas, leitura de arquivos, chat, conexões
 com provedores, armazenamento de chaves, agentes com ferramentas ou execução de automações.
 Nenhum dado é enviado a um modelo nesta etapa. A preferência de IA não configura uma conexão.
 
-## Etapa 2 — Base de projetos locais (em andamento)
+## Etapa 2 — Base de projetos locais
 
 O processo desktop oferece `listProjects()`, `createProject({ name, description })`
 e `updateProject(id, { name, description })`
@@ -58,6 +58,29 @@ diretório. Falhas e dados inválidos retornam erro sem descartar o arquivo ante
 Há limite de 1000 projetos e 5 MiB. Uma única instância do aplicativo protege contra
 duas sessões escrevendo nesse arquivo ao mesmo tempo. Não há sincronização entre PCs
 nem recuperação automática de um arquivo editado ou corrompido externamente.
+
+## Etapa 3 — Notas por projeto (em andamento)
+
+Em **Projetos → Ver detalhes → Notas do projeto**, use **Nova nota**, preencha título
+e conteúdo e selecione **Salvar nota**. A nota aparece após confirmação da gravação;
+clique no título para expandir o texto completo. As notas ficam separadas por projeto
+e continuam disponíveis após reiniciar o NEXUS. HTML e Markdown são mostrados como
+texto simples, sem execução ou renderização de marcação.
+
+O título aceita até 120 caracteres e o conteúdo até 20000; ambos são obrigatórios.
+Cancelar ou fechar antes de salvar descarta o rascunho. Durante a gravação, o formulário
+e o fechamento são bloqueados; falhas mantêm o preenchimento para tentar novamente.
+Erros de leitura mostram **Tentar novamente**, sem apresentar um catálogo vazio.
+
+O bridge oferece `listNotes(projectId)` e `createNote(projectId, { title, content })`,
+com o mesmo formato de resultado da API de projetos. O desktop valida que o projeto
+existe e gera ID e data. As notas usam `notes.json`, esquema versão 1, no diretório
+de dados do aplicativo, com gravação serializada por arquivo temporário. Há limite
+de 2000 notas no total e 10 MiB; arquivos inválidos são preservados. O arquivo de
+projetos não é modificado ao criar notas. Não há migração necessária dos projetos.
+
+Este recorte entrega criação e consulta. Edição de notas, busca e visão geral de memória
+ainda serão implementadas. Nenhuma nota é enviada a provedores de IA.
 
 ## Executar
 
@@ -96,8 +119,12 @@ nova tentativa, atualização dos detalhes e cartão, identidade e criação pre
 e persistência após reinício. O bridge também rejeita edição por origem não autorizada.
 Os testes de unidade cobrem entradas inválidas, concorrência, falhas de escrita e
 preservação de dados corrompidos. Para executar só essa parte, use `npm run test:unit`.
+As notas também são verificadas por projeto, após reinício, com cancelamento, limites,
+envio repetido, conteúdo tratado como texto, falhas de leitura e gravação e nova tentativa.
+O IPC de notas rejeita origem não autorizada; os testes usam somente dados fictícios.
 As capturas ficam em `artifacts/nexus-etapa-1.png`, `artifacts/nexus-projetos.png`
 e `artifacts/nexus-detalhes.png`; o formulário de edição fica em `artifacts/nexus-edicao.png`.
+As notas ficam em `artifacts/nexus-notas.png` e `artifacts/nexus-notas-formulario.png`.
 Não usa contas nem provedores de IA.
 
 ## Estrutura

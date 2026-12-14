@@ -35,6 +35,95 @@ async function desktop(t, prepare = async () => {}) {
   return state;
 }
 
+test('notas: criar, cancelar, validar, consultar texto seguro e separar projetos após reinício', { timeout: 60000 }, async t => {
+  const projects = ['Atlas', 'Órion'].map(name => ({ id: randomUUID(), name, description: '', createdAt: '2026-12-01T12:00:00.000Z', updatedAt: '2026-12-01T12:00:00.000Z' }));
+  const projectBytes = JSON.stringify({ version: 1, projects });
+  const state = await desktop(t, file => writeFile(file, projectBytes));
+  let page = state.page;
+  const file = path.join(state.data, 'notes.json');
+  await page.getByRole('button', { name: 'Ver detalhes de Atlas', exact: true }).click();
+  await page.getByRole('button', { name: 'Notas do projeto', exact: true }).click();
+  await page.getByText('Nenhuma nota neste projeto.', { exact: false }).waitFor();
+  await assert.rejects(readFile(file), { code: 'ENOENT' });
+  await page.getByRole('button', { name: 'Nova nota' }).click();
+  const titleInput = page.getByRole('textbox', { name: 'Título da nota' });
+  const contentInput = page.getByRole('textbox', { name: 'Conteúdo da nota' });
+  assert.equal(await titleInput.evaluate(element => element === document.activeElement), true);
+  await titleInput.fill('Descartar');
+  await page.getByRole('button', { name: 'Cancelar nota' }).click();
+  assert.equal(await page.getByRole('button', { name: 'Nova nota' }).evaluate(element => element === document.activeElement), true);
+  await assert.rejects(readFile(file), { code: 'ENOENT' });
+  await page.getByRole('button', { name: 'Nova nota' }).click();
+  await titleInput.fill('   ');
+  await contentInput.fill('Preservar preenchimento.');
+  await page.getByRole('button', { name: 'Salvar nota' }).click();
+  await page.getByRole('alert').filter({ hasText: 'Informe título e conteúdo' }).waitFor();
+  assert.equal(await contentInput.inputValue(), 'Preservar preenchimento.');
+  const title = 'Decisão <img src=x onerror=alert(1)>';
+  const content = 'Primeira linha.\n<script>alert(1)</script>\nÚltima linha.';
+  await titleInput.fill(`  ${title}  `);
+  await contentInput.fill(content);
+  await page.getByRole('form', { name: 'Criar nota' }).evaluate(form => { form.requestSubmit(); form.requestSubmit(); });
+  await page.getByRole('status').filter({ hasText: 'Nota salva' }).waitFor();
+  assert.equal(await page.getByRole('form', { name: 'Criar nota' }).count(), 0);
+  await page.locator('.project-note summary').filter({ hasText: title }).click();
+  assert.equal(await page.locator('.project-note p').textContent(), content);
+  assert.equal(await page.locator('.project-note img, .project-note script').count(), 0);
+  assert.equal(JSON.parse(await readFile(file, 'utf8')).notes.length, 1);
+  assert.equal(await readFile(state.file, 'utf8'), projectBytes);
+  await state.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(1024, 720));
+  await mkdir('artifacts', { recursive: true });
+  await page.screenshot({ path: 'artifacts/nexus-notas.png', animations: 'disabled' });
+  await page.getByRole('button', { name: 'Voltar aos detalhes' }).click();
+  assert.equal(await page.getByRole('button', { name: 'Notas do projeto', exact: true }).evaluate(element => element === document.activeElement), true);
+  await page.getByRole('button', { name: 'Voltar aos projetos' }).click();
+  await page.getByRole('button', { name: 'Ver detalhes de Órion', exact: true }).click();
+  await page.getByRole('button', { name: 'Notas do projeto', exact: true }).click();
+  await page.getByText('Nenhuma nota neste projeto.', { exact: false }).waitFor();
+  assert.equal(await page.locator('.project-note').count(), 0);
+  await state.restart();
+  page = state.page;
+  await page.getByRole('button', { name: 'Ver detalhes de Atlas', exact: true }).click();
+  await page.getByRole('button', { name: 'Notas do projeto', exact: true }).click();
+  await page.locator('.project-note summary').filter({ hasText: title }).click();
+  assert.equal(await page.locator('.project-note p').textContent(), content);
+  await page.getByRole('button', { name: 'Nova nota' }).click();
+  await page.screenshot({ path: 'artifacts/nexus-notas-formulario.png', animations: 'disabled' });
+});
+
+test('notas: erro de leitura preserva arquivo e falha de gravação mantém formulário para repetir', { timeout: 60000 }, async t => {
+  const project = { id: randomUUID(), name: 'Atlas', description: '', createdAt: '2026-12-01T12:00:00.000Z', updatedAt: '2026-12-01T12:00:00.000Z' };
+  const state = await desktop(t, file => writeFile(file, JSON.stringify({ version: 1, projects: [project] })));
+  const page = state.page;
+  const file = path.join(state.data, 'notes.json');
+  await writeFile(file, '{incompleto');
+  await page.getByRole('button', { name: 'Ver detalhes de Atlas', exact: true }).click();
+  await page.getByRole('button', { name: 'Notas do projeto', exact: true }).click();
+  await page.getByRole('alert').filter({ hasText: 'arquivo foi preservado' }).waitFor();
+  assert.equal(await page.getByText('Nenhuma nota neste projeto.', { exact: false }).count(), 0);
+  assert.equal(await page.getByRole('button', { name: 'Nova nota' }).isDisabled(), true);
+  assert.equal(await readFile(file, 'utf8'), '{incompleto');
+  await writeFile(file, JSON.stringify({ version: 1, notes: [] }));
+  await page.getByRole('button', { name: 'Tentar novamente' }).click();
+  await page.getByText('Nenhuma nota neste projeto.', { exact: false }).waitFor();
+  await page.getByRole('button', { name: 'Nova nota' }).click();
+  await page.getByRole('textbox', { name: 'Título da nota' }).fill('Recuperável');
+  await page.getByRole('textbox', { name: 'Conteúdo da nota' }).fill('Não perder meu texto.');
+  const backup = path.join(state.data, 'notes-preservadas.json');
+  await rename(file, backup);
+  await mkdir(file);
+  await page.getByRole('button', { name: 'Salvar nota' }).click();
+  await page.getByRole('alert').filter({ hasText: 'Não foi possível acessar as notas' }).waitFor();
+  assert.equal(await page.getByRole('textbox', { name: 'Título da nota' }).inputValue(), 'Recuperável');
+  assert.equal(await page.getByRole('textbox', { name: 'Conteúdo da nota' }).inputValue(), 'Não perder meu texto.');
+  assert.equal(await page.getByRole('status').filter({ hasText: 'Nota salva' }).count(), 0);
+  await rmdir(file);
+  await rename(backup, file);
+  await page.getByRole('button', { name: 'Salvar nota' }).click();
+  await page.getByRole('status').filter({ hasText: 'Nota salva' }).waitFor();
+  assert.equal(JSON.parse(await readFile(file, 'utf8')).notes.length, 1);
+});
+
 test('projetos: validação, envio duplicado, listagem, texto escapado e reinício pela interface', { timeout: 60000 }, async t => {
   const state = await desktop(t);
   let page = state.page;
@@ -198,7 +287,7 @@ test('projetos: detalhes completos, datas, fechamento e foco por teclado sem alt
   async function verifyKeyboardCycle(key) {
     let reachedReturn = false;
     // Scrollable dialogs can be a native focus stop in addition to their buttons.
-    for (let step = 0; step < 4; step++) {
+    for (let step = 0; step < 8; step++) {
       await page.keyboard.press(key);
       assert.equal(await dialog.evaluate(element => element.contains(document.activeElement)), true);
       if (await dialog.getByRole('button', { name: 'Voltar aos projetos' }).evaluate(element => element === document.activeElement)) reachedReturn = true;

@@ -10,7 +10,7 @@
     "dev": "node scripts/dev.mjs",
     "build": "tsc --noEmit && vite build",
     "start": "electron .",
-    "test:unit": "node --test tests/projects.test.cjs",
+    "test:unit": "node --test tests/projects.test.cjs tests/notes.test.cjs",
     "test:desktop": "npm run test:unit && npm run build && node --test --test-concurrency=1 tests/desktop.test.mjs tests/projects-ui.test.mjs"
   },
   "dependencies": {

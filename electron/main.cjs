@@ -2,6 +2,7 @@ const { app, BrowserWindow, ipcMain } = require('electron');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { createProjectStore } = require('./projects.cjs');
+const { createNoteStore } = require('./notes.cjs');
 
 let window;
 if (process.env.NEXUS_TEST_DATA) app.setPath('userData', process.env.NEXUS_TEST_DATA);
@@ -19,6 +20,7 @@ if (hasInstanceLock) app.whenReady().then(() => {
   const devUrl = process.env.NEXUS_DEV_URL;
   const allowedURL = devUrl === 'http://127.0.0.1:5173' ? devUrl + '/' : fileURL;
   const projects = createProjectStore(path.join(app.getPath('userData'), 'projects.json'));
+  const notes = createNoteStore(path.join(app.getPath('userData'), 'notes.json'), { projects });
   window = new BrowserWindow({
     width: 1460,
     height: 960,
@@ -69,6 +71,14 @@ if (hasInstanceLock) app.whenReady().then(() => {
   ipcMain.handle('nexus:projects:update', projectHandler((...args) => {
     if (args.length !== 2) throw Object.assign(new Error('Informe o projeto e os novos dados.'), { code: 'INVALID_INPUT' });
     return projects.update(args[0], args[1]);
+  }));
+  ipcMain.handle('nexus:notes:list', projectHandler((...args) => {
+    if (args.length !== 1) throw Object.assign(new Error('Informe o projeto das notas.'), { code: 'INVALID_INPUT' });
+    return notes.list(args[0]);
+  }));
+  ipcMain.handle('nexus:notes:create', projectHandler((...args) => {
+    if (args.length !== 2) throw Object.assign(new Error('Informe o projeto e os dados da nota.'), { code: 'INVALID_INPUT' });
+    return notes.create(args[0], args[1]);
   }));
   window.once('ready-to-show', () => window.show());
   if (devUrl === 'http://127.0.0.1:5173') window.loadURL(devUrl);

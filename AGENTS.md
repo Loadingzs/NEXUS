@@ -36,6 +36,8 @@ A Etapa 1 é a estrutura desktop e navegação. A Etapa 2 já tem criação e li
 de projetos pela interface, conectadas ao IPC e à persistência local. Os detalhes
 individuais podem ser consultados em uma janela com edição de nome e descrição,
 confirmação de gravação e preservação de ID e criação. Considere o estado do PR antes
-de tratar este recorte como incorporado. Notas, chat e automações ainda não existem.
+de tratar cada recorte como incorporado. A Etapa 3 tem um primeiro recorte de criação
+e consulta de notas nos detalhes dos projetos, salvo localmente por IPC restrito.
+Edição e busca de notas, chat e automações ainda não existem. Consulte os PRs pendentes.
 A preferência de provedor salva no navegador não representa uma conexão configurada.
 Evolua isso na sequência do roteiro, considerando também os PRs pendentes.
