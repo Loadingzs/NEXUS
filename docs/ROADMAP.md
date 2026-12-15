@@ -45,9 +45,15 @@ Primeiro recorte: criar e consultar notas nos detalhes de cada projeto. Persist�
 local em arquivo versionado separado, validação de projeto e campos, gravação atômica
 serializada e IPC restrito. A interface preserva os campos após falha e diferencia
 carregamento, catálogo vazio e erro. Testes cobrem isolamento entre projetos, reinício,
-cancelamento e falhas de I/O. Este recorte só será considerado incorporado após merge.
+cancelamento e falhas de I/O. Primeiro recorte incorporado no PR #4.
 
-Próximos recortes: edição de notas e, depois, busca textual local. Sem leitura automática
+Segundo recorte: edição de título e conteúdo da nota pelo formulário preenchido.
+Preserva ID, vínculo ao projeto e criação, mantém os campos após falha e só confirma
+os novos valores após gravar. Salvar sem alterações não regrava o arquivo. Testes
+cobrem cancelamento, foco, entradas inválidas, rejeição de outro projeto, falhas de
+escrita e persistência após reinício. Este recorte só será incorporado após merge.
+
+Próximo recorte: busca textual local nas notas. Sem leitura automática
 de pastas nem integração de IA nesta etapa.
 
 ## Etapa 4 — IA local e por API

@@ -67,7 +67,7 @@ test('desktop: API restrita cria e lista projetos após recarga e reinício comp
     app = await electron.launch({ args: ['.'], env });
     let page = await app.firstWindow();
     await page.getByRole('heading', { name: 'Visão geral.' }).waitFor();
-    assert.deepEqual(await page.evaluate(() => Object.keys(window.nexus).sort()), ['createNote', 'createProject', 'getInfo', 'listNotes', 'listProjects', 'updateProject']);
+    assert.deepEqual(await page.evaluate(() => Object.keys(window.nexus).sort()), ['createNote', 'createProject', 'getInfo', 'listNotes', 'listProjects', 'updateNote', 'updateProject']);
     assert.deepEqual(await page.evaluate(() => window.nexus.listProjects()), { ok: true, value: [] });
     const invalid = await page.evaluate(() => window.nexus.createProject({ name: ' ', path: '../fora' }));
     assert.equal(invalid.ok, false);
@@ -87,6 +87,11 @@ test('desktop: API restrita cria e lista projetos após recarga e reinício comp
     assert.equal(invalidNote.error.code, 'INVALID_INPUT');
     const note = await page.evaluate(id => window.nexus.createNote(id, { title: 'Decisão', content: 'Contexto fictício.' }), created.value.id);
     assert.equal(note.ok, true);
+    const invalidNoteEdit = await page.evaluate(({ projectId, id }) => window.nexus.updateNote(projectId, id, { title: 'Novo', content: 'Texto', createdAt: 'controlado' }), { projectId: created.value.id, id: note.value.id });
+    assert.equal(invalidNoteEdit.error.code, 'INVALID_INPUT');
+    const editedNote = await page.evaluate(({ projectId, id }) => window.nexus.updateNote(projectId, id, { title: 'Decisão atualizada', content: 'Contexto atualizado.' }), { projectId: created.value.id, id: note.value.id });
+    assert.equal(editedNote.ok, true);
+    assert.equal(editedNote.value.createdAt, note.value.createdAt);
     await page.reload();
     await page.getByRole('heading', { name: 'Visão geral.' }).waitFor();
     assert.deepEqual(await page.evaluate(() => window.nexus.listProjects()), { ok: true, value: [edited.value] });
@@ -97,7 +102,7 @@ test('desktop: API restrita cria e lista projetos após recarga e reinício comp
     await page.getByRole('heading', { name: 'Visão geral.' }).waitFor();
     assert.deepEqual(await page.evaluate(() => window.nexus.listProjects()), { ok: true, value: [edited.value] });
     assert.equal(JSON.parse(await readFile(path.join(data, 'projects.json'), 'utf8')).version, 1);
-    assert.deepEqual(await page.evaluate(id => window.nexus.listNotes(id), created.value.id), { ok: true, value: [note.value] });
+    assert.deepEqual(await page.evaluate(id => window.nexus.listNotes(id), created.value.id), { ok: true, value: [editedNote.value] });
     // A navigation initiated by the privileged test process simulates an unexpected origin.
     await app.evaluate(async ({ BrowserWindow }) => {
       await BrowserWindow.getAllWindows()[0].loadURL('data:text/html,<title>Origem de teste</title>');
@@ -107,6 +112,7 @@ test('desktop: API restrita cria e lista projetos após recarga e reinício comp
     await assert.rejects(page.evaluate(id => window.nexus.updateProject(id, { name: 'Não autorizado' }), created.value.id), /Origem não autorizada/);
     await assert.rejects(page.evaluate(id => window.nexus.listNotes(id), created.value.id), /Origem não autorizada/);
     await assert.rejects(page.evaluate(id => window.nexus.createNote(id, { title: 'Bloqueada', content: 'Texto' }), created.value.id), /Origem não autorizada/);
+    await assert.rejects(page.evaluate(({ projectId, id }) => window.nexus.updateNote(projectId, id, { title: 'Bloqueada', content: 'Texto' }), { projectId: created.value.id, id: note.value.id }), /Origem não autorizada/);
     assert.equal(JSON.parse(await readFile(path.join(data, 'notes.json'), 'utf8')).notes.length, 1);
     assert.equal(JSON.parse(await readFile(path.join(data, 'projects.json'), 'utf8')).projects.length, 1);
   } finally {

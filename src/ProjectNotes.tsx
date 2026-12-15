@@ -8,8 +8,15 @@ export default function ProjectNotes({ projectId, onBusyChange }: { projectId: s
   const [loadError, setLoadError] = useState('');
   const [refresh, setRefresh] = useState(0);
   const [creating, setCreating] = useState(false);
+  const [editing, setEditing] = useState<string | null>(null);
   const [status, setStatus] = useState('');
   const newButton = useRef<HTMLButtonElement>(null);
+  const editTrigger = useRef<HTMLButtonElement | null>(null);
+  const wasEditing = useRef(false);
+  useEffect(() => {
+    if (!editing && wasEditing.current) editTrigger.current?.focus();
+    wasEditing.current = !!editing;
+  }, [editing]);
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => { heading.current?.focus(); }, []);
   const wasCreating = useRef(false);
@@ -37,7 +44,7 @@ export default function ProjectNotes({ projectId, onBusyChange }: { projectId: s
   }, [projectId, refresh]);
 
   return <section className="project-notes" aria-label="Notas do projeto">
-    <div className="project-notes-heading"><div><h3 ref={heading} tabIndex={-1}>Notas do projeto</h3><p>Ideias e decisões, salvas neste computador.</p></div><button ref={newButton} className="project-secondary" disabled={loading || !!loadError || creating} onClick={() => { setCreating(true); setStatus(''); }}><Plus size={14} /> Nova nota</button></div>
+    <div className="project-notes-heading"><div><h3 ref={heading} tabIndex={-1}>Notas do projeto</h3><p>Ideias e decisões, salvas neste computador.</p></div><button ref={newButton} className="project-secondary" disabled={loading || !!loadError || creating || !!editing} onClick={() => { setCreating(true); setStatus(''); }}><Plus size={14} /> Nova nota</button></div>
     {status && <p role="status" className="project-success">{status}</p>}
     {creating && <NoteForm projectId={projectId} onBusyChange={onBusyChange} onCancel={() => setCreating(false)} onSaved={note => {
       setNotes(current => [...current, note]);
@@ -47,13 +54,21 @@ export default function ProjectNotes({ projectId, onBusyChange }: { projectId: s
     {loading ? <p role="status" className="projects-loading">Carregando notas…</p>
       : loadError ? <div className="project-load-error"><p role="alert">{loadError}</p><button className="project-secondary" onClick={() => setRefresh(value => value + 1)}>Tentar novamente</button></div>
       : notes.length === 0 ? <p className="project-notes-empty">Nenhuma nota neste projeto. Registre sua primeira ideia.</p>
-      : <div className="project-notes-list">{[...notes].reverse().map(note => <details key={note.id} className="project-note"><summary>{note.title}</summary><p>{note.content}</p><time dateTime={note.createdAt}>Criada em {new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(note.createdAt))}</time></details>)}</div>}
+      : <div className="project-notes-list">{[...notes].reverse().map(note => <details key={note.id} className="project-note"><summary onClick={event => { if (editing === note.id) event.preventDefault(); }}>{note.title}</summary>
+        {editing === note.id ? <NoteForm note={note} projectId={projectId} onBusyChange={onBusyChange} onCancel={() => setEditing(null)} onSaved={updated => {
+          setNotes(current => current.map(item => item.id === updated.id ? updated : item));
+          setEditing(null);
+          setStatus('Alterações da nota salvas neste dispositivo.');
+        }} /> : <p>{note.content}</p>}
+        <time dateTime={note.createdAt}>Criada em {new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(note.createdAt))}</time>
+        <button className="project-secondary project-note-edit" disabled={creating || !!editing} aria-label={`Editar nota ${note.title}`} onClick={event => { editTrigger.current = event.currentTarget; setEditing(note.id); setStatus(''); }}>Editar nota</button>
+      </details>)}</div>}
   </section>;
 }
 
-function NoteForm({ projectId, onBusyChange, onCancel, onSaved }: { projectId: string; onBusyChange(busy: boolean): void; onCancel(): void; onSaved(note: ProjectNote): void }) {
-  const [title, setTitle] = useState('');
-  const [content, setContent] = useState('');
+function NoteForm({ projectId, note, onBusyChange, onCancel, onSaved }: { projectId: string; note?: ProjectNote; onBusyChange(busy: boolean): void; onCancel(): void; onSaved(note: ProjectNote): void }) {
+  const [title, setTitle] = useState(note?.title ?? '');
+  const [content, setContent] = useState(note?.content ?? '');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const inFlight = useRef(false);
@@ -74,7 +89,9 @@ function NoteForm({ projectId, onBusyChange, onCancel, onSaved }: { projectId: s
     setError('');
     try {
       if (!window.nexus) throw new Error('Desktop indisponível');
-      const result = await window.nexus.createNote(projectId, { title, content });
+      const result = note
+        ? await window.nexus.updateNote(projectId, note.id, { title, content })
+        : await window.nexus.createNote(projectId, { title, content });
       if (result.ok) onSaved(result.value);
       else setError(result.error.message);
     } catch {
@@ -85,13 +102,13 @@ function NoteForm({ projectId, onBusyChange, onCancel, onSaved }: { projectId: s
       onBusyChange(false);
     }
   }
-  return <form className="project-form" aria-label="Criar nota" aria-busy={saving} noValidate onSubmit={submit}>
+  return <form className="project-form" aria-label={note ? 'Editar nota' : 'Criar nota'} aria-busy={saving} noValidate onSubmit={submit}>
     <label htmlFor="note-title">Título da nota</label>
     <input ref={titleInput} id="note-title" value={title} onChange={event => setTitle(event.target.value)} maxLength={120} required disabled={saving} placeholder="Ex.: Decisões de hoje" />
     <label htmlFor="note-content">Conteúdo da nota</label>
     <textarea ref={contentInput} id="note-content" value={content} onChange={event => setContent(event.target.value)} maxLength={20000} required disabled={saving} rows={6} aria-describedby="note-count" placeholder="Registre o que você quer lembrar…" />
     <p id="note-count" className="project-field-help">{content.length}/20000 caracteres · texto simples</p>
     {error && <p role="alert" className="project-form-error">{error}</p>}
-    <div className="project-form-actions"><button type="button" className="project-secondary" onClick={onCancel} disabled={saving}>Cancelar nota</button><button type="submit" className="primary" disabled={saving}>{saving ? <><LoaderCircle size={14} /> Salvando…</> : 'Salvar nota'}</button></div>
+    <div className="project-form-actions"><button type="button" className="project-secondary" onClick={onCancel} disabled={saving}>Cancelar nota</button><button type="submit" className="primary" disabled={saving}>{saving ? <><LoaderCircle size={14} /> Salvando…</> : note ? 'Salvar alterações da nota' : 'Salvar nota'}</button></div>
   </form>;
 }

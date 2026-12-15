@@ -93,6 +93,20 @@ function createNoteStore(file, { projects, io = fs }) {
       await write(document);
       return note;
     }),
+    update: (projectId, id, input) => guarded(async () => {
+      if (typeof id !== 'string' || !UUID.test(id)) throw new NoteError('INVALID_INPUT', 'Informe uma nota válida.');
+      const values = validateInput(input);
+      await assertProject(projectId);
+      const document = await read();
+      const index = document.notes.findIndex(note => note.id === id && note.projectId === projectId);
+      if (index === -1) throw new NoteError('NOT_FOUND', 'A nota não foi encontrada neste projeto.');
+      const previous = document.notes[index];
+      if (previous.title === values.title && previous.content === values.content) return previous;
+      const note = { ...previous, ...values };
+      document.notes[index] = note;
+      await write(document);
+      return note;
+    }),
   };
 }
 module.exports = { createNoteStore };

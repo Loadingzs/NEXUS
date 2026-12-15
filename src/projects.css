@@ -56,5 +56,7 @@
 .project-notes-list { display: grid; gap: 12px; }
 .project-note { padding: 16px; background: #100e1460; border: 1px solid #b394d51c; border-radius: 8px; }
 .project-note summary { cursor: pointer; color: #d6c4e3; font-size: 13px; line-height: 1.7; overflow-wrap: anywhere; }
-.project-note p { white-space: pre-wrap; overflow-wrap: anywhere; color: #b7a4c4; font-size: 12px; line-height: 1.9; margin: 16px 0; }
+.project-note > p { white-space: pre-wrap; overflow-wrap: anywhere; color: #b7a4c4; font-size: 12px; line-height: 1.9; margin: 16px 0; }
 .project-note time { display: block; color: #8d769e; font-size: 10px; }
+.project-note-edit { margin-top: 16px; }
+.project-note > .project-form { margin: 16px 0; }

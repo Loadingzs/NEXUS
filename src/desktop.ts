@@ -23,6 +23,7 @@ export interface DesktopAPI {
   updateProject(id: string, input: { name: string; description?: string }): Promise<Result<Project>>;
   listNotes(projectId: string): Promise<Result<ProjectNote[]>>;
   createNote(projectId: string, input: { title: string; content: string }): Promise<Result<ProjectNote>>;
+  updateNote(projectId: string, id: string, input: { title: string; content: string }): Promise<Result<ProjectNote>>;
 }
 
 declare global { interface Window { nexus?: DesktopAPI } }

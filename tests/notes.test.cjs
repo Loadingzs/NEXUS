@@ -121,3 +121,76 @@ test('notas: falha ao ler projetos não simula notas vazias nem expõe detalhes 
   await assert.rejects(store.create(project.id, { title: 'Nota', content: 'Texto' }), { code: 'STORAGE_ERROR' });
   await assert.rejects(fs.readFile(file), { code: 'ENOENT' });
 });
+
+test('edição de notas preserva ID, vínculo, criação, outras notas e formato existente', async t => {
+  const { store, file, project, other, projects } = await fixture(t);
+  const initial = await store.create(project.id, { title: 'Antes', content: 'Texto original' });
+  const second = await store.create(other.id, { title: 'Outra', content: 'Outro contexto' });
+  const updated = await store.update(project.id, initial.id, { title: '  Depois  ', content: '  Nova\nlinha  ' });
+  assert.deepEqual(updated, { ...initial, title: 'Depois', content: 'Nova\nlinha' });
+  const reopened = createNoteStore(file, { projects });
+  assert.deepEqual(await reopened.list(project.id), [updated]);
+  assert.deepEqual(await reopened.list(other.id), [second]);
+  assert.equal(JSON.parse(await fs.readFile(file, 'utf8')).version, 1);
+  const bytes = await fs.readFile(file, 'utf8');
+  assert.deepEqual(await store.update(project.id, initial.id, { title: ' Depois ', content: 'Nova\nlinha' }), updated);
+  assert.equal(await fs.readFile(file, 'utf8'), bytes, 'Salvar os mesmos valores não regrava o arquivo.');
+});
+
+test('edição de notas rejeita campos, IDs inválidos e vínculo a outro projeto sem gravar', async t => {
+  const { store, file, project, other } = await fixture(t);
+  await assert.rejects(store.update(project.id, randomUUID(), { title: 'Nota', content: 'Texto' }), { code: 'NOT_FOUND' });
+  await assert.rejects(fs.readFile(file), { code: 'ENOENT' });
+  const initial = await store.create(project.id, { title: 'Inicial', content: 'Texto' });
+  const bytes = await fs.readFile(file, 'utf8');
+  for (const id of [null, {}, [], 1, '../fora', '']) {
+    await assert.rejects(store.update(project.id, id, { title: 'Novo', content: 'Texto' }), { code: 'INVALID_INPUT' });
+    await assert.rejects(store.update(id, initial.id, { title: 'Novo', content: 'Texto' }), { code: 'INVALID_INPUT' });
+  }
+  for (const input of [null, [], {}, { title: ' ', content: 'Texto' }, { title: 'a'.repeat(121), content: 'Texto' },
+    { title: 'Novo', content: 'a'.repeat(20001) }, { title: 'Novo', content: ' ' },
+    ...['id', 'projectId', 'createdAt', 'path'].map(key => ({ title: 'Novo', content: 'Texto', [key]: 'controlado' }))]) {
+    await assert.rejects(store.update(project.id, initial.id, input), { code: 'INVALID_INPUT' });
+  }
+  await assert.rejects(store.update(other.id, initial.id, { title: 'Novo', content: 'Texto' }), { code: 'NOT_FOUND' });
+  await assert.rejects(store.update(randomUUID(), initial.id, { title: 'Novo', content: 'Texto' }), { code: 'NOT_FOUND' });
+  assert.equal(await fs.readFile(file, 'utf8'), bytes);
+});
+
+test('edição de notas com falha parcial ou de substituição preserva dados e permite repetir', async t => {
+  let failure = '';
+  const io = { ...fs, writeFile: async (file, text, options) => {
+    if (failure === 'partial') { await fs.writeFile(file, '{parcial', options); throw new Error('disco de teste'); }
+    return fs.writeFile(file, text, options);
+  }, rename: async (...args) => {
+    if (failure === 'rename') throw new Error('disco de teste');
+    return fs.rename(...args);
+  } };
+  const { store, file, root, project } = await fixture(t, io);
+  const initial = await store.create(project.id, { title: 'Inicial', content: 'Texto original' });
+  const bytes = await fs.readFile(file, 'utf8');
+  for (const mode of ['partial', 'rename']) {
+    failure = mode;
+    await assert.rejects(store.update(project.id, initial.id, { title: 'Não salvo', content: 'Novo' }), { code: 'STORAGE_ERROR' });
+    assert.equal(await fs.readFile(file, 'utf8'), bytes);
+    assert.deepEqual(await store.list(project.id), [initial]);
+    assert.deepEqual((await fs.readdir(root)).sort(), ['notes.json', 'projects.json']);
+  }
+  failure = '';
+  const edits = Array.from({ length: 10 }, (_, i) => store.update(project.id, initial.id, { title: `Edição ${i}`, content: 'Confirmada' }));
+  const listing = store.list(project.id);
+  const results = await Promise.all(edits);
+  assert.deepEqual(await listing, [results.at(-1)]);
+});
+
+test('edição de notas preserva dados corrompidos e rejeita leitura acima do limite', async t => {
+  const { store, file, project } = await fixture(t);
+  const initial = await store.create(project.id, { title: 'Inicial', content: 'Texto' });
+  await fs.writeFile(file, '{incompleto');
+  await assert.rejects(store.update(project.id, initial.id, { title: 'Novo', content: 'Texto' }), { code: 'INVALID_DATA' });
+  assert.equal(await fs.readFile(file, 'utf8'), '{incompleto');
+  const huge = createNoteStore(file, { projects: { list: async () => [project] }, io: {
+    ...fs, stat: async () => ({ size: 11 * 1024 * 1024 }), readFile: async () => assert.fail('Arquivo grande não deve ser lido'),
+  } });
+  await assert.rejects(huge.update(project.id, initial.id, { title: 'Novo', content: 'Texto' }), { code: 'INVALID_DATA' });
+});

@@ -80,6 +80,10 @@ if (hasInstanceLock) app.whenReady().then(() => {
     if (args.length !== 2) throw Object.assign(new Error('Informe o projeto e os dados da nota.'), { code: 'INVALID_INPUT' });
     return notes.create(args[0], args[1]);
   }));
+  ipcMain.handle('nexus:notes:update', projectHandler((...args) => {
+    if (args.length !== 3) throw Object.assign(new Error('Informe o projeto, a nota e os novos dados.'), { code: 'INVALID_INPUT' });
+    return notes.update(args[0], args[1], args[2]);
+  }));
   window.once('ready-to-show', () => window.show());
   if (devUrl === 'http://127.0.0.1:5173') window.loadURL(devUrl);
   else window.loadFile(path.join(__dirname, '..', 'dist', 'index.html'));

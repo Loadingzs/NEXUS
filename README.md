@@ -18,7 +18,7 @@ Funciona agora:
 - Preferência persistente entre Ollama local, API externa e ambas as opções. Se o armazenamento não estiver disponível, a preferência funciona somente na sessão.
 - Processo de interface sem acesso direto ao Node.js; preload expõe somente operações específicas.
 
-Ainda não implementado na interface: edição e busca de notas, leitura de arquivos, chat, conexões
+Ainda não implementado na interface: busca de notas, leitura de arquivos, chat, conexões
 com provedores, armazenamento de chaves, agentes com ferramentas ou execução de automações.
 Nenhum dado é enviado a um modelo nesta etapa. A preferência de IA não configura uma conexão.
 
@@ -67,19 +67,31 @@ clique no título para expandir o texto completo. As notas ficam separadas por p
 e continuam disponíveis após reiniciar o NEXUS. HTML e Markdown são mostrados como
 texto simples, sem execução ou renderização de marcação.
 
+Expanda uma nota e selecione **Editar nota** para alterar seu título e conteúdo.
+O formulário abre preenchido; **Salvar alterações da nota** confirma os novos valores
+somente após a gravação. **Cancelar nota** descarta as alterações e devolve o foco ao
+botão de edição. Erros preservam o texto para uma nova tentativa. Há um único formulário
+de nota por vez, com os campos e o fechamento bloqueados durante a gravação.
+
 O título aceita até 120 caracteres e o conteúdo até 20000; ambos são obrigatórios.
 Cancelar ou fechar antes de salvar descarta o rascunho. Durante a gravação, o formulário
 e o fechamento são bloqueados; falhas mantêm o preenchimento para tentar novamente.
 Erros de leitura mostram **Tentar novamente**, sem apresentar um catálogo vazio.
 
-O bridge oferece `listNotes(projectId)` e `createNote(projectId, { title, content })`,
+O bridge oferece `listNotes(projectId)`, `createNote(projectId, { title, content })`
+e `updateNote(projectId, noteId, { title, content })`,
 com o mesmo formato de resultado da API de projetos. O desktop valida que o projeto
 existe e gera ID e data. As notas usam `notes.json`, esquema versão 1, no diretório
 de dados do aplicativo, com gravação serializada por arquivo temporário. Há limite
 de 2000 notas no total e 10 MiB; arquivos inválidos são preservados. O arquivo de
 projetos não é modificado ao criar notas. Não há migração necessária dos projetos.
 
-Este recorte entrega criação e consulta. Edição de notas, busca e visão geral de memória
+A edição aceita somente título e conteúdo, preservando ID, projeto e data de criação.
+Não é possível editar uma nota informando outro projeto. Salvar os mesmos valores não
+regrava o arquivo. O formato de notas versão 1 é preservado e notas existentes podem
+ser editadas sem migração; esta versão ainda não registra uma data de alteração da nota.
+
+Este recorte entrega criação, consulta e edição. Busca e visão geral de memória
 ainda serão implementadas. Nenhuma nota é enviada a provedores de IA.
 
 ## Executar
@@ -122,9 +134,13 @@ preservação de dados corrompidos. Para executar só essa parte, use `npm run t
 As notas também são verificadas por projeto, após reinício, com cancelamento, limites,
 envio repetido, conteúdo tratado como texto, falhas de leitura e gravação e nova tentativa.
 O IPC de notas rejeita origem não autorizada; os testes usam somente dados fictícios.
+Os testes de edição também verificam identidade e criação preservadas, rejeição de
+outro projeto, cancelamento, arquivo sem alterações, gravações concorrentes, escrita
+parcial, falha de substituição e recuperação do formulário após falha real de I/O.
 As capturas ficam em `artifacts/nexus-etapa-1.png`, `artifacts/nexus-projetos.png`
 e `artifacts/nexus-detalhes.png`; o formulário de edição fica em `artifacts/nexus-edicao.png`.
 As notas ficam em `artifacts/nexus-notas.png` e `artifacts/nexus-notas-formulario.png`.
+A edição de notas fica em `artifacts/nexus-notas-edicao.png`.
 Não usa contas nem provedores de IA.
 
 ## Estrutura
