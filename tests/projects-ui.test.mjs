@@ -35,6 +35,92 @@ async function desktop(t, prepare = async () => {}) {
   return state;
 }
 
+test('notas: busca local normaliza acentos, combina palavras e preserva arquivos e formulários', { timeout: 60000 }, async t => {
+  const projects = ['Atlas', 'Órion'].map(name => ({ id: randomUUID(), name, description: '', createdAt: '2026-12-01T12:00:00.000Z', updatedAt: '2026-12-01T12:00:00.000Z' }));
+  const notes = [
+    { id: randomUUID(), projectId: projects[0].id, title: 'Decisão de arquitetura', content: 'Próxima ação:\nRevisar o protótipo.', createdAt: '2026-12-02T12:00:00.000Z' },
+    { id: randomUUID(), projectId: projects[0].id, title: 'Pesquisa [x]', content: 'Comparar opções de interface.', createdAt: '2026-12-03T12:00:00.000Z' },
+    { id: randomUUID(), projectId: projects[1].id, title: 'Exclusiva de Órion', content: 'Segredo fictício de outro projeto.', createdAt: '2026-12-04T12:00:00.000Z' },
+  ];
+  const projectBytes = JSON.stringify({ version: 1, projects });
+  const noteBytes = JSON.stringify({ version: 1, notes });
+  const state = await desktop(t, async file => {
+    await writeFile(file, projectBytes);
+    await writeFile(path.join(path.dirname(file), 'notes.json'), noteBytes);
+  });
+  const page = state.page;
+  const file = path.join(state.data, 'notes.json');
+  await page.getByRole('button', { name: 'Ver detalhes de Atlas', exact: true }).click();
+  await page.getByRole('button', { name: 'Notas do projeto', exact: true }).click();
+  const search = page.getByRole('searchbox', { name: 'Buscar notas neste projeto' });
+  await search.waitFor();
+  const titles = () => page.locator('.project-note summary').allTextContents();
+  assert.deepEqual(await titles(), ['Pesquisa [x]', 'Decisão de arquitetura']);
+  await search.fill('  DECISAO  prototipo ');
+  assert.deepEqual(await titles(), ['Decisão de arquitetura']);
+  await page.getByRole('status').filter({ hasText: 'Exibindo 1 de 2 notas.' }).waitFor();
+  await page.locator('.project-note summary').click();
+  assert.equal(await page.locator('.project-note > p').textContent(), notes[0].content);
+  await search.fill('OPC\u0327O\u0303ES');
+  assert.deepEqual(await titles(), ['Pesquisa [x]']);
+  await search.fill('[x]');
+  assert.deepEqual(await titles(), ['Pesquisa [x]'], 'A busca trata símbolos como texto literal.');
+  await search.fill('Exclusiva');
+  await page.getByText('Nenhuma nota corresponde à busca.', { exact: false }).waitFor();
+  assert.equal(await page.getByText('Nenhuma nota neste projeto.', { exact: false }).count(), 0);
+  assert.deepEqual(await titles(), []);
+  await page.getByRole('status').filter({ hasText: 'Exibindo 0 de 2 notas.' }).waitFor();
+  await page.getByRole('button', { name: 'Limpar busca' }).click();
+  assert.equal(await search.evaluate(element => element === document.activeElement), true);
+  assert.deepEqual(await titles(), ['Pesquisa [x]', 'Decisão de arquitetura']);
+  await search.fill('  ');
+  assert.equal((await titles()).length, 2);
+  assert.equal(await readFile(file, 'utf8'), noteBytes);
+  assert.equal(await readFile(state.file, 'utf8'), projectBytes);
+
+  await search.fill('decisao');
+  await page.locator('.project-note summary').click();
+  const edit = page.getByRole('button', { name: 'Editar nota Decisão de arquitetura', exact: true });
+  await edit.click();
+  assert.equal(await search.isDisabled(), true);
+  assert.equal(await page.getByRole('button', { name: 'Limpar busca' }).isDisabled(), true);
+  await page.getByRole('textbox', { name: 'Título da nota' }).fill('Rascunho descartado');
+  await page.getByRole('button', { name: 'Cancelar nota' }).click();
+  assert.equal(await search.inputValue(), 'decisao');
+  assert.equal(await readFile(file, 'utf8'), noteBytes);
+  await edit.click();
+  await page.getByRole('textbox', { name: 'Título da nota' }).fill('Plano revisado');
+  await page.getByRole('textbox', { name: 'Conteúdo da nota' }).fill('Novo contexto de pesquisa.');
+  await page.getByRole('button', { name: 'Salvar alterações da nota' }).click();
+  await page.getByRole('status').filter({ hasText: 'Alterações da nota salvas' }).waitFor();
+  assert.equal(await search.inputValue(), '', 'Salvar limpa o filtro para manter a nota visível.');
+  assert.equal(await page.getByRole('button', { name: 'Editar nota Plano revisado', exact: true }).evaluate(element => element === document.activeElement), true);
+  await search.fill('decisao');
+  assert.deepEqual(await titles(), [], 'A busca usa o conteúdo confirmado mais recente.');
+  await page.getByRole('button', { name: 'Nova nota' }).click();
+  assert.equal(await search.isDisabled(), true);
+  await page.getByRole('textbox', { name: 'Título da nota' }).fill('Nova ideia');
+  await page.getByRole('textbox', { name: 'Conteúdo da nota' }).fill('Texto recém-salvo.');
+  await page.getByRole('button', { name: 'Salvar nota' }).click();
+  await page.getByRole('status').filter({ hasText: 'Nota salva' }).waitFor();
+  assert.equal(await search.inputValue(), '');
+  await search.fill('RECEM');
+  assert.deepEqual(await titles(), ['Nova ideia']);
+  await state.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(1024, 720));
+  await mkdir('artifacts', { recursive: true });
+  await page.screenshot({ path: 'artifacts/nexus-notas-busca.png', animations: 'disabled' });
+  await page.getByRole('button', { name: 'Voltar aos projetos' }).click();
+  await page.getByRole('button', { name: 'Ver detalhes de Órion', exact: true }).click();
+  await page.getByRole('button', { name: 'Notas do projeto', exact: true }).click();
+  const otherSearch = page.getByRole('searchbox', { name: 'Buscar notas neste projeto' });
+  await otherSearch.waitFor();
+  assert.equal(await otherSearch.inputValue(), '');
+  await otherSearch.fill('pesquisa');
+  assert.deepEqual(await titles(), []);
+  await otherSearch.fill('exclusiva');
+  assert.deepEqual(await titles(), ['Exclusiva de Órion']);
+});
+
 test('notas: editar, cancelar, recuperar falha e reiniciar preserva identidade e criação', { timeout: 60000 }, async t => {
   const project = { id: randomUUID(), name: 'Atlas', description: '', createdAt: '2026-12-01T12:00:00.000Z', updatedAt: '2026-12-01T12:00:00.000Z' };
   const note = { id: randomUUID(), projectId: project.id, title: 'Decisão inicial', content: 'Texto original.\nSegunda linha.', createdAt: '2026-12-02T12:00:00.000Z' };

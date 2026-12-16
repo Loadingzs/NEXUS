@@ -60,3 +60,10 @@
 .project-note time { display: block; color: #8d769e; font-size: 10px; }
 .project-note-edit { margin-top: 16px; }
 .project-note > .project-form { margin: 16px 0; }
+.project-notes-search { margin-bottom: 22px; }
+.project-notes-search label { display: block; color: #c4b5d0; font-size: 12px; margin-bottom: 9px; }
+.project-notes-search > div { display: flex; gap: 10px; }
+.project-notes-search input { width: 100%; min-width: 0; padding: 11px 13px; background: #100e14; color: #e1d5ea; border: 1px solid #ffffff13; border-radius: 6px; font-size: 13px; }
+.project-notes-search button { flex-shrink: 0; }
+.project-notes-search p { color: #9886a6; font-size: 11px; line-height: 1.7; margin-top: 8px; }
+.project-notes-search input:disabled { opacity: .45; }
