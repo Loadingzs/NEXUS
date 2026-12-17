@@ -41,7 +41,12 @@ e consulta de notas nos detalhes dos projetos, salvo localmente por IPC restrito
 A edição de título e conteúdo preserva identidade, projeto e criação; confirme o merge
 do recorte antes de tratá-lo como incorporado. A busca de notas filtra título e conteúdo
 dentro do projeto aberto, usando apenas os dados já carregados. Consulte o PR desse
-recorte antes de considerá-lo incorporado. Visão geral de memória, chat e automações
-ainda não existem. Consulte os PRs pendentes.
+recorte antes de considerá-lo incorporado. A visão geral da memória reúne notas e
+resumos de projetos, busca global, filtros, ordenação, período, paginação, acesso à
+nota exata, atalhos e preferências persistentes. Consulte o PR do pacote antecipado
+antes de considerar essas funções incorporadas. Chat e automações ainda não existem.
+O usuário pode pedir a antecipação de vários incrementos em uma entrega revisável;
+esse pedido explícito prevalece sobre a regra de uma melhoria por execução. A rotina
+automática diária continua limitada a uma melhoria, observando os PRs pendentes.
 A preferência de provedor salva no navegador não representa uma conexão configurada.
 Evolua isso na sequência do roteiro, considerando também os PRs pendentes.

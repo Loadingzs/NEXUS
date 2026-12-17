@@ -18,7 +18,7 @@ Funciona agora:
 - Preferência persistente entre Ollama local, API externa e ambas as opções. Se o armazenamento não estiver disponível, a preferência funciona somente na sessão.
 - Processo de interface sem acesso direto ao Node.js; preload expõe somente operações específicas.
 
-Ainda não implementado na interface: visão geral de memória, leitura de arquivos, chat, conexões
+Ainda não implementado na interface: leitura de arquivos, chat, conexões
 com provedores, armazenamento de chaves, agentes com ferramentas ou execução de automações.
 Nenhum dado é enviado a um modelo nesta etapa. A preferência de IA não configura uma conexão.
 
@@ -82,7 +82,8 @@ tratados como texto literal. O contador indica quantas notas correspondem à bus
 A pesquisa fica restrita ao projeto aberto e não modifica os arquivos. Enquanto um
 formulário de nota estiver aberto, o filtro fica bloqueado para preservar o rascunho.
 Cancelar mantém a busca; salvar limpa o filtro para mostrar a nota confirmada.
-O filtro também é descartado ao sair da área de notas. Ainda não há busca entre projetos.
+O filtro também é descartado ao sair da área de notas. A tela **Memória** oferece
+busca entre projetos, com filtros próprios.
 
 O título aceita até 120 caracteres e o conteúdo até 20000; ambos são obrigatórios.
 Cancelar ou fechar antes de salvar descarta o rascunho. Durante a gravação, o formulário
@@ -103,7 +104,35 @@ regrava o arquivo. O formato de notas versão 1 é preservado e notas existentes
 ser editadas sem migração; esta versão ainda não registra uma data de alteração da nota.
 
 Este recorte entrega criação, consulta, edição e busca dentro de cada projeto.
-A visão geral de memória ainda será implementada. Nenhuma nota é enviada a provedores de IA.
+Nenhuma nota é enviada a provedores de IA.
+
+### Memória: visão geral e dez melhorias prontas
+
+A tela **Memória** reúne o catálogo local validado pelo desktop. O pacote antecipado
+contém dez funções implementadas, disponíveis quando este PR for incorporado:
+
+1. Visão geral com todas as notas e estados reais de carregamento, vazio e erro.
+2. **Resumo por projeto**, com quantidade de notas, data da última criação e acesso às notas, inclusive em projetos vazios. Os totais se referem ao catálogo completo.
+3. Busca global por título, conteúdo e nome do projeto, sem diferenciar caixa ou acentos e combinando palavras como texto literal.
+4. Filtro por projeto, combinado com a busca.
+5. Ordenação por mais recentes, mais antigas ou título A–Z, com desempate estável.
+6. Período de criação: todos, últimos 7 dias ou últimos 30 dias, em janelas corridas a partir da última atualização. Datas futuras ficam fora dos períodos recentes.
+7. Resultados em grupos de 20, com **Mostrar mais notas**, contagem e reinício da paginação ao mudar os filtros.
+8. **Abrir nota** leva à nota exata, já expandida e focada; criação e edição atualizam o catálogo sem recarregar. O fechamento devolve o foco ao resultado ou à busca se ele saiu dos filtros.
+9. **Ctrl+F** foca a busca da memória; **Esc** limpa o texto. **Limpar filtros** restaura projeto, ordenação e período. Os atalhos respeitam os diálogos abertos.
+10. Busca, projeto, ordenação e período são lembrados entre navegações e reinícios, no armazenamento local do aplicativo. Valores inválidos são recuperados; se a gravação estiver indisponível, a tela informa que as preferências valem só na sessão.
+
+**Atualizar memória** relê os arquivos locais. Erros de leitura ocultam os resultados
+anteriores e oferecem uma nova tentativa, sem apresentar zeros como sucesso.
+Projetos inexistentes são removidos do filtro salvo; notas órfãs são preservadas no
+arquivo e não são mostradas no catálogo. Os rascunhos continuam sendo descartados ao
+cancelar ou fechar antes de salvar. A preferência de busca salva contém o texto
+pesquisado, mas não copia o conteúdo das notas para outro arquivo.
+
+O bridge `getMemory()` retorna o mesmo formato de resultado das outras operações,
+com `{ projects, notes }` no valor. É uma leitura restrita, sem caminhos nem argumentos;
+usa os limites e validações existentes, e não grava os arquivos. `projects.json` e
+`notes.json` permanecem na versão 1, sem migração. Não há busca semântica ou IA conectada.
 
 ## Executar
 
@@ -156,6 +185,10 @@ e `artifacts/nexus-detalhes.png`; o formulário de edição fica em `artifacts/n
 As notas ficam em `artifacts/nexus-notas.png` e `artifacts/nexus-notas-formulario.png`.
 A edição de notas fica em `artifacts/nexus-notas-edicao.png`.
 A busca nas notas fica em `artifacts/nexus-notas-busca.png`.
+A visão geral fica em `artifacts/nexus-memoria.png`. Os testes de memória verificam
+as dez funções, erros e recuperação, preferências inválidas/indisponíveis, arquivos
+preservados, acesso ao resultado exato e atualização após editar/criar. A nova operação
+IPC também é verificada contra origem não autorizada. Todos usam dados fictícios.
 Não usa contas nem provedores de IA.
 
 ## Estrutura

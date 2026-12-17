@@ -57,11 +57,21 @@ Terceiro recorte: busca textual nas notas do projeto aberto, em título e conte�
 sem diferenciar caixa ou acentos. Combina palavras, mostra contagem e nenhum resultado,
 permite limpar o filtro e preserva formulários de criação/edição. A busca usa somente
 as notas já carregadas, sem alterar o armazenamento ou ampliar o IPC. Testes cobrem
-normalização, isolamento por projeto e atualização após salvar. Este recorte só será
-incorporado após merge; a Etapa 3 permanece em andamento durante a revisão.
+normalização, isolamento por projeto e atualização após salvar. Terceiro recorte
+incorporado no PR #6.
 
-Próximo recorte proposto após a incorporação: uma visão geral da memória para acessar
-as notas por projeto. Sem leitura automática de pastas nem integração de IA nesta etapa.
+Quarto recorte: pacote de dez melhorias antecipadas a pedido do usuário. Visão geral
+real da memória; resumo por projeto; busca global; filtro por projeto; ordenação;
+período de criação; paginação; abertura da nota exata com edição/criação integradas;
+atalhos de busca; e preferências persistentes com recuperação. A relação de funções
+e seus limites está no README. O catálogo é lido por uma operação IPC restrita, e os
+arquivos versão 1 são preservados. Testes incluem o Electron real e dados fictícios.
+Este pacote continua em revisão até o merge; não representa dez dias de execução
+agendada nem considera futuras integrações de IA prontas.
+
+Após a incorporação e revisão do fluxo de memória, a próxima entrega proposta é o
+primeiro recorte de configuração de provedores da Etapa 4. Sem leitura automática de
+pastas, chamadas pagas ou envio automático das notas.
 
 ## Etapa 4 — IA local e por API
 
