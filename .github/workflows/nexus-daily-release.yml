@@ -1,0 +1,68 @@
+name: Publicar entrega diária do NEXUS
+
+on:
+  schedule:
+    - cron: '0 12 17-26 12 *'
+  workflow_dispatch:
+    inputs:
+      verify_only:
+        description: 'Somente verificar o agendamento, sem publicar'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: nexus-prepared-daily-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.repository == 'Loadingzs/NEXUS'
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+          cache: npm
+      - name: Validar o publicador e a sequência
+        run: node --test tests/release-queue.test.mjs
+      - name: Verificar a ferramenta e o acesso ao repositório
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh --version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          gh api repos/Loadingzs/NEXUS --jq .full_name
+      - name: Preparar somente a entrega de hoje
+        id: candidate
+        env:
+          NEXUS_VERIFY_ONLY: ${{ github.event_name == 'workflow_dispatch' && inputs.verify_only }}
+        run: node scripts/release-queue.mjs prepare
+      - if: steps.candidate.outputs.publish == 'true'
+        run: npm ci
+      - name: Testar o candidato completo antes de publicar
+        if: steps.candidate.outputs.publish == 'true'
+        run: npm run test:desktop
+      - name: Publicar na main somente após aprovação dos testes
+        if: steps.candidate.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NEXUS_TESTS_PASSED: 'true'
+        run: |
+          gh auth setup-git
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node scripts/release-queue.mjs publish
+      - name: Encerrar o agendamento após as dez publicações
+        if: success() && (steps.candidate.outputs.day == '10' || steps.candidate.outputs.finished == 'true')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method PUT repos/Loadingzs/NEXUS/actions/workflows/nexus-daily-release.yml/disable

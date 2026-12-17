@@ -4,6 +4,12 @@
 
 Um ambiente desktop pessoal para reunir projetos, memória, agentes e rotinas.
 
+Há **dez entregas já preparadas**, para incorporação automática na `main`, uma por dia
+de **17 a 26/12/2026, às 09:00 de Brasília**, somente após os testes. Consulte o
+[cronograma e funcionamento do publicador](docs/PUBLICACOES-PREPARADAS.md).
+O registro de publicações indica as funções que já entraram nesta versão; as futuras
+permanecem na branch de preparação até suas respectivas datas.
+
 ## Etapa 1 — Foundation
 
 Esta etapa entrega a estrutura Electron + React + TypeScript e a interface inicial.
@@ -18,7 +24,7 @@ Funciona agora:
 - Preferência persistente entre Ollama local, API externa e ambas as opções. Se o armazenamento não estiver disponível, a preferência funciona somente na sessão.
 - Processo de interface sem acesso direto ao Node.js; preload expõe somente operações específicas.
 
-Ainda não implementado na interface: visão geral de memória, leitura de arquivos, chat, conexões
+Integrações posteriores ao ciclo de memória: leitura de arquivos, chat, conexões
 com provedores, armazenamento de chaves, agentes com ferramentas ou execução de automações.
 Nenhum dado é enviado a um modelo nesta etapa. A preferência de IA não configura uma conexão.
 
@@ -103,7 +109,8 @@ regrava o arquivo. O formato de notas versão 1 é preservado e notas existentes
 ser editadas sem migração; esta versão ainda não registra uma data de alteração da nota.
 
 Este recorte entrega criação, consulta, edição e busca dentro de cada projeto.
-A visão geral de memória ainda será implementada. Nenhuma nota é enviada a provedores de IA.
+A visão geral e as próximas funções de memória entram conforme o cronograma de
+publicações acima. Nenhuma nota é enviada a provedores de IA.
 
 ## Executar
 
