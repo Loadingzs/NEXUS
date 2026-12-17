@@ -1,6 +1,10 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Plus, LoaderCircle } from 'lucide-react';
 import type { ProjectNote } from './desktop';
+
+function normalizeSearch(value: string) {
+  return value.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('pt-BR');
+}
 
 export default function ProjectNotes({ projectId, onBusyChange }: { projectId: string; onBusyChange(busy: boolean): void }) {
   const [notes, setNotes] = useState<ProjectNote[]>([]);
@@ -10,6 +14,11 @@ export default function ProjectNotes({ projectId, onBusyChange }: { projectId: s
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const [status, setStatus] = useState('');
+  const [query, setQuery] = useState('');
+  const searchInput = useRef<HTMLInputElement>(null);
+  const terms = normalizeSearch(query).trim().split(/\s+/).filter(Boolean);
+  const searchIndex = useMemo(() => notes.map(note => ({ note, text: normalizeSearch(`${note.title}\n${note.content}`) })), [notes]);
+  const filteredNotes = searchIndex.filter(item => terms.every(term => item.text.includes(term))).map(item => item.note);
   const newButton = useRef<HTMLButtonElement>(null);
   const editTrigger = useRef<HTMLButtonElement | null>(null);
   const wasEditing = useRef(false);
@@ -46,17 +55,26 @@ export default function ProjectNotes({ projectId, onBusyChange }: { projectId: s
   return <section className="project-notes" aria-label="Notas do projeto">
     <div className="project-notes-heading"><div><h3 ref={heading} tabIndex={-1}>Notas do projeto</h3><p>Ideias e decisões, salvas neste computador.</p></div><button ref={newButton} className="project-secondary" disabled={loading || !!loadError || creating || !!editing} onClick={() => { setCreating(true); setStatus(''); }}><Plus size={14} /> Nova nota</button></div>
     {status && <p role="status" className="project-success">{status}</p>}
+    {!loading && !loadError && notes.length > 0 && <div className="project-notes-search">
+      <label htmlFor="notes-search">Buscar notas neste projeto</label>
+      <div><input ref={searchInput} id="notes-search" type="search" value={query} onChange={event => setQuery(event.target.value)} maxLength={200} disabled={creating || !!editing} aria-describedby="notes-search-help" placeholder="Busque uma ideia ou decisão…" />{query && <button className="project-secondary" disabled={creating || !!editing} onClick={() => { setQuery(''); searchInput.current?.focus(); }}>Limpar busca</button>}</div>
+      <p id="notes-search-help">Título e conteúdo · sem diferenciar maiúsculas ou acentos.</p>
+      <p role="status">Exibindo {filteredNotes.length} de {notes.length} {notes.length === 1 ? 'nota' : 'notas'}.</p>
+    </div>}
     {creating && <NoteForm projectId={projectId} onBusyChange={onBusyChange} onCancel={() => setCreating(false)} onSaved={note => {
       setNotes(current => [...current, note]);
+      setQuery('');
       setCreating(false);
       setStatus('Nota salva neste dispositivo.');
     }} />}
     {loading ? <p role="status" className="projects-loading">Carregando notas…</p>
       : loadError ? <div className="project-load-error"><p role="alert">{loadError}</p><button className="project-secondary" onClick={() => setRefresh(value => value + 1)}>Tentar novamente</button></div>
       : notes.length === 0 ? <p className="project-notes-empty">Nenhuma nota neste projeto. Registre sua primeira ideia.</p>
-      : <div className="project-notes-list">{[...notes].reverse().map(note => <details key={note.id} className="project-note"><summary onClick={event => { if (editing === note.id) event.preventDefault(); }}>{note.title}</summary>
+      : filteredNotes.length === 0 ? <p className="project-notes-empty">Nenhuma nota corresponde à busca. Tente outras palavras ou limpe a busca.</p>
+      : <div className="project-notes-list">{[...filteredNotes].reverse().map(note => <details key={note.id} className="project-note"><summary onClick={event => { if (editing === note.id) event.preventDefault(); }}>{note.title}</summary>
         {editing === note.id ? <NoteForm note={note} projectId={projectId} onBusyChange={onBusyChange} onCancel={() => setEditing(null)} onSaved={updated => {
           setNotes(current => current.map(item => item.id === updated.id ? updated : item));
+          setQuery('');
           setEditing(null);
           setStatus('Alterações da nota salvas neste dispositivo.');
         }} /> : <p>{note.content}</p>}

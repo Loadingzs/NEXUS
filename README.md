@@ -18,7 +18,7 @@ Funciona agora:
 - Preferência persistente entre Ollama local, API externa e ambas as opções. Se o armazenamento não estiver disponível, a preferência funciona somente na sessão.
 - Processo de interface sem acesso direto ao Node.js; preload expõe somente operações específicas.
 
-Ainda não implementado na interface: busca de notas, leitura de arquivos, chat, conexões
+Ainda não implementado na interface: visão geral de memória, leitura de arquivos, chat, conexões
 com provedores, armazenamento de chaves, agentes com ferramentas ou execução de automações.
 Nenhum dado é enviado a um modelo nesta etapa. A preferência de IA não configura uma conexão.
 
@@ -73,6 +73,17 @@ somente após a gravação. **Cancelar nota** descarta as alterações e devolve
 botão de edição. Erros preservam o texto para uma nova tentativa. Há um único formulário
 de nota por vez, com os campos e o fechamento bloqueados durante a gravação.
 
+Use **Buscar notas neste projeto** para filtrar títulos e conteúdos já carregados.
+A busca ignora maiúsculas e acentos; palavras separadas por espaços precisam aparecer
+na mesma nota, em qualquer ordem, inclusive entre título e conteúdo. Símbolos são
+tratados como texto literal. O contador indica quantas notas correspondem à busca;
+**Limpar busca** restaura a lista e devolve o foco ao campo.
+
+A pesquisa fica restrita ao projeto aberto e não modifica os arquivos. Enquanto um
+formulário de nota estiver aberto, o filtro fica bloqueado para preservar o rascunho.
+Cancelar mantém a busca; salvar limpa o filtro para mostrar a nota confirmada.
+O filtro também é descartado ao sair da área de notas. Ainda não há busca entre projetos.
+
 O título aceita até 120 caracteres e o conteúdo até 20000; ambos são obrigatórios.
 Cancelar ou fechar antes de salvar descarta o rascunho. Durante a gravação, o formulário
 e o fechamento são bloqueados; falhas mantêm o preenchimento para tentar novamente.
@@ -91,8 +102,8 @@ Não é possível editar uma nota informando outro projeto. Salvar os mesmos val
 regrava o arquivo. O formato de notas versão 1 é preservado e notas existentes podem
 ser editadas sem migração; esta versão ainda não registra uma data de alteração da nota.
 
-Este recorte entrega criação, consulta e edição. Busca e visão geral de memória
-ainda serão implementadas. Nenhuma nota é enviada a provedores de IA.
+Este recorte entrega criação, consulta, edição e busca dentro de cada projeto.
+A visão geral de memória ainda será implementada. Nenhuma nota é enviada a provedores de IA.
 
 ## Executar
 
@@ -137,10 +148,14 @@ O IPC de notas rejeita origem não autorizada; os testes usam somente dados fict
 Os testes de edição também verificam identidade e criação preservadas, rejeição de
 outro projeto, cancelamento, arquivo sem alterações, gravações concorrentes, escrita
 parcial, falha de substituição e recuperação do formulário após falha real de I/O.
+O cenário de busca verifica acentos compostos e decompostos, caixa, palavras entre
+título e conteúdo, símbolos literais, nenhum resultado, limpeza e foco, isolamento entre
+projetos, arquivos preservados e atualização da busca após criar e editar notas.
 As capturas ficam em `artifacts/nexus-etapa-1.png`, `artifacts/nexus-projetos.png`
 e `artifacts/nexus-detalhes.png`; o formulário de edição fica em `artifacts/nexus-edicao.png`.
 As notas ficam em `artifacts/nexus-notas.png` e `artifacts/nexus-notas-formulario.png`.
 A edição de notas fica em `artifacts/nexus-notas-edicao.png`.
+A busca nas notas fica em `artifacts/nexus-notas-busca.png`.
 Não usa contas nem provedores de IA.
 
 ## Estrutura

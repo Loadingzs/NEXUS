@@ -51,10 +51,17 @@ Segundo recorte: edição de título e conteúdo da nota pelo formulário preenc
 Preserva ID, vínculo ao projeto e criação, mantém os campos após falha e só confirma
 os novos valores após gravar. Salvar sem alterações não regrava o arquivo. Testes
 cobrem cancelamento, foco, entradas inválidas, rejeição de outro projeto, falhas de
-escrita e persistência após reinício. Este recorte só será incorporado após merge.
+escrita e persistência após reinício. Segundo recorte incorporado no PR #5.
 
-Próximo recorte: busca textual local nas notas. Sem leitura automática
-de pastas nem integração de IA nesta etapa.
+Terceiro recorte: busca textual nas notas do projeto aberto, em título e conteúdo,
+sem diferenciar caixa ou acentos. Combina palavras, mostra contagem e nenhum resultado,
+permite limpar o filtro e preserva formulários de criação/edição. A busca usa somente
+as notas já carregadas, sem alterar o armazenamento ou ampliar o IPC. Testes cobrem
+normalização, isolamento por projeto e atualização após salvar. Este recorte só será
+incorporado após merge; a Etapa 3 permanece em andamento durante a revisão.
+
+Próximo recorte proposto após a incorporação: uma visão geral da memória para acessar
+as notas por projeto. Sem leitura automática de pastas nem integração de IA nesta etapa.
 
 ## Etapa 4 — IA local e por API
 

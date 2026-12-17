@@ -39,7 +39,9 @@ confirmação de gravação e preservação de ID e criação. Considere o estad
 de tratar cada recorte como incorporado. A Etapa 3 tem um primeiro recorte de criação
 e consulta de notas nos detalhes dos projetos, salvo localmente por IPC restrito.
 A edição de título e conteúdo preserva identidade, projeto e criação; confirme o merge
-do recorte antes de tratá-lo como incorporado. Busca de notas, chat e automações ainda
-não existem. Consulte os PRs pendentes.
+do recorte antes de tratá-lo como incorporado. A busca de notas filtra título e conteúdo
+dentro do projeto aberto, usando apenas os dados já carregados. Consulte o PR desse
+recorte antes de considerá-lo incorporado. Visão geral de memória, chat e automações
+ainda não existem. Consulte os PRs pendentes.
 A preferência de provedor salva no navegador não representa uma conexão configurada.
 Evolua isso na sequência do roteiro, considerando também os PRs pendentes.
