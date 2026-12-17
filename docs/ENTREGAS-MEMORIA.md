@@ -8,5 +8,6 @@ Funções incorporadas nesta versão:
 4. Filtro por projeto.
 5. Ordenação das notas.
 6. Período de criação.
+7. Paginação de resultados.
 
 As entregas seguintes estão preparadas em commits separados e serão publicadas na janela de 17 a 26/12/2026, uma por dia, após os testes. Nenhum conteúdo é enviado a IA.
