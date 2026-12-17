@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Folder, Plus, RefreshCw, LoaderCircle, X, ArrowRight } from 'lucide-react';
-import type { Project } from './desktop';
+import type { Project, ProjectNote } from './desktop';
 import ProjectNotes from './ProjectNotes';
 import './projects.css';
 
@@ -59,10 +59,10 @@ export default function ProjectsPage() {
   </>;
 }
 
-function ProjectDetails({ project, onUpdated, onClose }: { project: Project; onUpdated(project: Project): void; onClose(): void }) {
+export function ProjectDetails({ project, onUpdated, onClose, initialNotes = false, initialNoteId, onNoteSaved, returnLabel = 'Voltar aos projetos' }: { project: Project; onUpdated(project: Project): void; onClose(): void; initialNotes?: boolean; initialNoteId?: string; onNoteSaved?(note: ProjectNote): void; returnLabel?: string }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [editing, setEditing] = useState(false);
-  const [notesOpen, setNotesOpen] = useState(false);
+  const [notesOpen, setNotesOpen] = useState(initialNotes);
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState('');
   const editButton = useRef<HTMLButtonElement>(null);
@@ -93,7 +93,7 @@ function ProjectDetails({ project, onUpdated, onClose }: { project: Project; onU
     <header className="project-details-header"><div><p className="eyebrow">DETALHES DO PROJETO</p><h2>{project.name}</h2></div><button className="icon-button" aria-label="Fechar detalhes" onClick={close} disabled={saving}><X size={18} /></button></header>
     <div className="project-details-body">
       {status && <p className="project-success" role="status">{status}</p>}
-      {notesOpen ? <ProjectNotes projectId={project.id} onBusyChange={setSaving} /> : editing ? <ProjectForm project={project} onBusyChange={setSaving} onSaved={updated => {
+      {notesOpen ? <ProjectNotes projectId={project.id} initialNoteId={initialNoteId} onSaved={onNoteSaved} onBusyChange={setSaving} /> : editing ? <ProjectForm project={project} onBusyChange={setSaving} onSaved={updated => {
         onUpdated(updated);
         setEditing(false);
         setStatus('Projeto salvo neste dispositivo.');
@@ -102,7 +102,7 @@ function ProjectDetails({ project, onUpdated, onClose }: { project: Project; onU
       <button ref={editButton} className="project-secondary" onClick={() => { setEditing(true); setStatus(''); }}>Editar projeto</button></>}
       {!editing && !notesOpen && <button ref={notesButton} className="project-secondary project-notes-open" onClick={() => { setNotesOpen(true); setStatus(''); }}>Notas do projeto</button>}
     </div>
-    {!editing && <footer className="project-details-footer">{notesOpen ? <button className="project-secondary" disabled={saving} onClick={() => setNotesOpen(false)}>Voltar aos detalhes</button> : <span>Salvo neste dispositivo</span>}<button className="project-secondary" disabled={saving} onClick={close}>Voltar aos projetos</button></footer>}
+    {!editing && <footer className="project-details-footer">{notesOpen ? <button className="project-secondary" disabled={saving} onClick={() => setNotesOpen(false)}>Voltar aos detalhes</button> : <span>Salvo neste dispositivo</span>}<button className="project-secondary" disabled={saving} onClick={close}>{returnLabel}</button></footer>}
   </dialog>;
 }
 

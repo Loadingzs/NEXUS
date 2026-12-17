@@ -9,5 +9,6 @@ Funções incorporadas nesta versão:
 5. Ordenação das notas.
 6. Período de criação.
 7. Paginação de resultados.
+8. Abertura e edição da nota exata.
 
 As entregas seguintes estão preparadas em commits separados e serão publicadas na janela de 17 a 26/12/2026, uma por dia, após os testes. Nenhum conteúdo é enviado a IA.

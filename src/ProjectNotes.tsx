@@ -6,7 +6,7 @@ function normalizeSearch(value: string) {
   return value.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('pt-BR');
 }
 
-export default function ProjectNotes({ projectId, onBusyChange }: { projectId: string; onBusyChange(busy: boolean): void }) {
+export default function ProjectNotes({ projectId, onBusyChange, initialNoteId, onSaved }: { projectId: string; onBusyChange(busy: boolean): void; initialNoteId?: string; onSaved?(note: ProjectNote): void }) {
   const [notes, setNotes] = useState<ProjectNote[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
@@ -16,6 +16,8 @@ export default function ProjectNotes({ projectId, onBusyChange }: { projectId: s
   const [status, setStatus] = useState('');
   const [query, setQuery] = useState('');
   const searchInput = useRef<HTMLInputElement>(null);
+  const initialSummary = useRef<HTMLElement | null>(null);
+  useEffect(() => { if (!loading) initialSummary.current?.focus(); }, [loading, initialNoteId]);
   const terms = normalizeSearch(query).trim().split(/\s+/).filter(Boolean);
   const searchIndex = useMemo(() => notes.map(note => ({ note, text: normalizeSearch(`${note.title}\n${note.content}`) })), [notes]);
   const filteredNotes = searchIndex.filter(item => terms.every(term => item.text.includes(term))).map(item => item.note);
@@ -63,6 +65,7 @@ export default function ProjectNotes({ projectId, onBusyChange }: { projectId: s
     </div>}
     {creating && <NoteForm projectId={projectId} onBusyChange={onBusyChange} onCancel={() => setCreating(false)} onSaved={note => {
       setNotes(current => [...current, note]);
+      onSaved?.(note);
       setQuery('');
       setCreating(false);
       setStatus('Nota salva neste dispositivo.');
@@ -71,9 +74,10 @@ export default function ProjectNotes({ projectId, onBusyChange }: { projectId: s
       : loadError ? <div className="project-load-error"><p role="alert">{loadError}</p><button className="project-secondary" onClick={() => setRefresh(value => value + 1)}>Tentar novamente</button></div>
       : notes.length === 0 ? <p className="project-notes-empty">Nenhuma nota neste projeto. Registre sua primeira ideia.</p>
       : filteredNotes.length === 0 ? <p className="project-notes-empty">Nenhuma nota corresponde à busca. Tente outras palavras ou limpe a busca.</p>
-      : <div className="project-notes-list">{[...filteredNotes].reverse().map(note => <details key={note.id} className="project-note"><summary onClick={event => { if (editing === note.id) event.preventDefault(); }}>{note.title}</summary>
+      : <div className="project-notes-list">{[...filteredNotes].reverse().map(note => <details key={note.id} className="project-note" open={initialNoteId === note.id ? true : undefined}><summary ref={initialNoteId === note.id ? initialSummary : undefined} onClick={event => { if (editing === note.id) event.preventDefault(); }}>{note.title}</summary>
         {editing === note.id ? <NoteForm note={note} projectId={projectId} onBusyChange={onBusyChange} onCancel={() => setEditing(null)} onSaved={updated => {
           setNotes(current => current.map(item => item.id === updated.id ? updated : item));
+          onSaved?.(updated);
           setQuery('');
           setEditing(null);
           setStatus('Alterações da nota salvas neste dispositivo.');
