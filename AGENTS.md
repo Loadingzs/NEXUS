@@ -12,6 +12,13 @@ Instruções explícitas do usuário têm precedência sobre este arquivo.
 
 ## Fluxo de trabalho
 
+Exceção explícita autorizada pelo usuário: as dez entregas fixadas em
+`.github/nexus-release-plan.json` serão incorporadas automaticamente na `main`, uma
+por dia entre 17 e 26/12/2026, após testes aprovados, pelo workflow de publicação.
+Não mescle a branch preparada inteira nem crie trabalho paralelo ao ciclo. O restante
+do projeto continua seguindo as regras abaixo. A exceção não autoriza force push,
+bypass de proteções, publicação sem testes ou integração antecipada de dias futuros.
+
 - Escolha uma melhoria concreta dentro da etapa atual. Não implemente várias etapas numa execução.
 - Trabalhe em branch própria. Se a mesma entrega já tiver PR aberto, continue a branch existente.
 - Preserve alterações do usuário. Não force push, não faça merge automático e não publique aplicações.

@@ -57,11 +57,15 @@ Terceiro recorte: busca textual nas notas do projeto aberto, em título e conte�
 sem diferenciar caixa ou acentos. Combina palavras, mostra contagem e nenhum resultado,
 permite limpar o filtro e preserva formulários de criação/edição. A busca usa somente
 as notas já carregadas, sem alterar o armazenamento ou ampliar o IPC. Testes cobrem
-normalização, isolamento por projeto e atualização após salvar. Este recorte só será
-incorporado após merge; a Etapa 3 permanece em andamento durante a revisão.
+normalização, isolamento por projeto e atualização após salvar. Recorte incorporado
+no PR #6; a Etapa 3 continua em andamento.
 
-Próximo recorte proposto após a incorporação: uma visão geral da memória para acessar
-as notas por projeto. Sem leitura automática de pastas nem integração de IA nesta etapa.
+Próximas entregas: dez incrementos já preparados de memória, com publicação automática
+de um por dia entre 17 e 26/12/2026, às 09:00 de Brasília, após testes aprovados. O
+usuário autorizou a incorporação automática desses commits específicos na `main`.
+O [cronograma](PUBLICACOES-PREPARADAS.md) e o manifesto fixam datas e conteúdo; o
+estado de publicações registra o que já entrou. A branch preparada não será mesclada
+inteira. Sem leitura automática de pastas nem integração de IA nesta etapa.
 
 ## Etapa 4 — IA local e por API
 
