@@ -17,6 +17,24 @@ async function fixture(t, io = fs) {
   return { root, file, projects, project, other, store: createNoteStore(file, { projects, io }) };
 }
 
+test('memória: reúne projetos e notas confirmadas sem expor notas órfãs ou alterar arquivos', async t => {
+  const { store, projects, file, project, other } = await fixture(t);
+  assert.deepEqual(await store.memory(), { projects: [project, other], notes: [] });
+  await assert.rejects(fs.readFile(file), { code: 'ENOENT' });
+  const pending = store.create(project.id, { title: 'Decisão', content: 'Texto fictício' });
+  const memory = store.memory();
+  const note = await pending;
+  assert.deepEqual(await memory, { projects: [project, other], notes: [note] });
+  const orphan = { ...note, id: randomUUID(), projectId: randomUUID(), title: 'Órfã' };
+  const bytes = JSON.stringify({ version: 1, notes: [note, orphan] });
+  await fs.writeFile(file, bytes);
+  assert.deepEqual(await store.memory(), { projects: await projects.list(), notes: [note] });
+  assert.equal(await fs.readFile(file, 'utf8'), bytes);
+  await fs.writeFile(file, '{incompleto');
+  await assert.rejects(store.memory(), { code: 'INVALID_DATA' });
+  assert.equal(await fs.readFile(file, 'utf8'), '{incompleto');
+});
+
 test('notas: catálogo vazio não cria arquivo; criação normaliza, separa projetos e persiste', async t => {
   const { store, file, projects, project, other } = await fixture(t);
   assert.deepEqual(await store.list(project.id), []);

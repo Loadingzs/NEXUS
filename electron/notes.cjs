@@ -79,6 +79,12 @@ function createNoteStore(file, { projects, io = fs }) {
     } finally { await io.rm(temporary, { force: true }).catch(() => {}); }
   }
   return {
+    memory: () => guarded(async () => {
+      const projectList = await projects.list();
+      const ids = new Set(projectList.map(project => project.id));
+      const notes = (await read()).notes.filter(note => ids.has(note.projectId));
+      return { projects: projectList, notes };
+    }),
     list: projectId => guarded(async () => {
       await assertProject(projectId);
       return (await read()).notes.filter(note => note.projectId === projectId);

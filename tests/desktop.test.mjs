@@ -67,7 +67,7 @@ test('desktop: API restrita cria e lista projetos após recarga e reinício comp
     app = await electron.launch({ args: ['.'], env });
     let page = await app.firstWindow();
     await page.getByRole('heading', { name: 'Visão geral.' }).waitFor();
-    assert.deepEqual(await page.evaluate(() => Object.keys(window.nexus).sort()), ['createNote', 'createProject', 'getInfo', 'listNotes', 'listProjects', 'updateNote', 'updateProject']);
+    assert.deepEqual(await page.evaluate(() => Object.keys(window.nexus).sort()), ['createNote', 'createProject', 'getInfo', 'getMemory', 'listNotes', 'listProjects', 'updateNote', 'updateProject']);
     assert.deepEqual(await page.evaluate(() => window.nexus.listProjects()), { ok: true, value: [] });
     const invalid = await page.evaluate(() => window.nexus.createProject({ name: ' ', path: '../fora' }));
     assert.equal(invalid.ok, false);
@@ -103,11 +103,13 @@ test('desktop: API restrita cria e lista projetos após recarga e reinício comp
     assert.deepEqual(await page.evaluate(() => window.nexus.listProjects()), { ok: true, value: [edited.value] });
     assert.equal(JSON.parse(await readFile(path.join(data, 'projects.json'), 'utf8')).version, 1);
     assert.deepEqual(await page.evaluate(id => window.nexus.listNotes(id), created.value.id), { ok: true, value: [editedNote.value] });
+    assert.deepEqual(await page.evaluate(() => window.nexus.getMemory()), { ok: true, value: { projects: [edited.value], notes: [editedNote.value] } });
     // A navigation initiated by the privileged test process simulates an unexpected origin.
     await app.evaluate(async ({ BrowserWindow }) => {
       await BrowserWindow.getAllWindows()[0].loadURL('data:text/html,<title>Origem de teste</title>');
     });
     await assert.rejects(page.evaluate(() => window.nexus.listProjects()), /Origem não autorizada/);
+    await assert.rejects(page.evaluate(() => window.nexus.getMemory()), /Origem não autorizada/);
     await assert.rejects(page.evaluate(() => window.nexus.createProject({ name: 'Não autorizado' })), /Origem não autorizada/);
     await assert.rejects(page.evaluate(id => window.nexus.updateProject(id, { name: 'Não autorizado' }), created.value.id), /Origem não autorizada/);
     await assert.rejects(page.evaluate(id => window.nexus.listNotes(id), created.value.id), /Origem não autorizada/);
