@@ -88,6 +88,7 @@ export default function MemoryPage({ onProjects }: { onProjects(): void }) {
         <section className="memory-controls" aria-label="Filtros da memória">
           <label className="memory-query" htmlFor="memory-query">Buscar em toda a memória<input ref={searchInput} id="memory-query" type="search" maxLength={200} value={view.query} onChange={event => change({ query: event.target.value })} placeholder="Título, conteúdo ou projeto…" aria-describedby="memory-search-help" /></label>
           <label htmlFor="memory-project">Projeto<select id="memory-project" value={view.projectId} onChange={event => change({ projectId: event.target.value })}><option value="">Todos os projetos</option>{snapshot.projects.map(project => <option key={project.id} value={project.id}>{project.name}</option>)}</select></label>
+          <label htmlFor="memory-sort">Ordenar notas<select id="memory-sort" value={view.sort} onChange={event => change({ sort: event.target.value as MemoryView['sort'] })}><option value="newest">Mais recentes</option><option value="oldest">Mais antigas</option><option value="title">Título A–Z</option></select></label>
           <p id="memory-search-help" className="memory-hint">Palavras em qualquer ordem, sem diferenciar acentos ou maiúsculas.</p>
         </section>
         <p role="status" className="memory-hint">Exibindo {results.length} de {results.length} notas encontradas · {snapshot.notes.length} no total.</p>
