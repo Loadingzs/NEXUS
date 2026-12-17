@@ -1,0 +1,7 @@
+# Entregas da memória
+
+Funções incorporadas nesta versão:
+
+1. Visão geral real da memória.
+
+As entregas seguintes estão preparadas em commits separados e serão publicadas na janela de 17 a 26/12/2026, uma por dia, após os testes. Nenhum conteúdo é enviado a IA.

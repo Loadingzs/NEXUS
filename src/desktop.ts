@@ -16,7 +16,10 @@ export interface ProjectNote {
   createdAt: string;
 }
 
+export interface MemorySnapshot { projects: Project[]; notes: ProjectNote[] }
+
 export interface DesktopAPI {
+  getMemory(): Promise<Result<MemorySnapshot>>;
   getInfo(): Promise<{ version: string; platform: string }>;
   listProjects(): Promise<Result<Project[]>>;
   createProject(input: { name: string; description?: string }): Promise<Result<Project>>;
