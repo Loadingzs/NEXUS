@@ -84,7 +84,7 @@ export default function MemoryPage({ onProjects }: { onProjects(): void }) {
       : snapshot.projects.length === 0 ? <section className="projects-empty"><BrainCircuit size={32} /><h2>Sua memória começa com um projeto.</h2><p>Crie um espaço para guardar suas ideias e decisões.</p><button className="primary" onClick={onProjects}>Criar meu primeiro projeto</button></section>
       : <>
         <div className="memory-totals" aria-label="Resumo da memória"><strong>{snapshot.notes.length} {snapshot.notes.length === 1 ? 'nota salva' : 'notas salvas'}</strong><span>{snapshot.projects.length} {snapshot.projects.length === 1 ? 'projeto' : 'projetos'} neste dispositivo</span></div>
-
+        <details className="memory-projects"><summary>Resumo por projeto</summary><div className="memory-project-grid">{summaries.map(({ project, count, latest }) => <article key={project.id} aria-label={`Resumo de ${project.name}`}><h2>{project.name}</h2><p>{count} {count === 1 ? 'nota' : 'notas'}</p><small>{latest ? <>Última nota em <time dateTime={latest}>{dateLabel(latest)}</time></> : 'Ainda sem notas'}</small></article>)}</div></details>
 
         <p role="status" className="memory-hint">Exibindo {results.length} de {results.length} notas encontradas · {snapshot.notes.length} no total.</p>
         {snapshot.notes.length === 0 ? <p className="project-notes-empty">Nenhuma nota salva ainda. Registre sua primeira ideia nos detalhes de um projeto.</p>
