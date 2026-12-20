@@ -87,6 +87,7 @@ export default function MemoryPage({ onProjects }: { onProjects(): void }) {
         <details className="memory-projects"><summary>Resumo por projeto</summary><div className="memory-project-grid">{summaries.map(({ project, count, latest }) => <article key={project.id} aria-label={`Resumo de ${project.name}`}><h2>{project.name}</h2><p>{count} {count === 1 ? 'nota' : 'notas'}</p><small>{latest ? <>Última nota em <time dateTime={latest}>{dateLabel(latest)}</time></> : 'Ainda sem notas'}</small></article>)}</div></details>
         <section className="memory-controls" aria-label="Filtros da memória">
           <label className="memory-query" htmlFor="memory-query">Buscar em toda a memória<input ref={searchInput} id="memory-query" type="search" maxLength={200} value={view.query} onChange={event => change({ query: event.target.value })} placeholder="Título, conteúdo ou projeto…" aria-describedby="memory-search-help" /></label>
+          <label htmlFor="memory-project">Projeto<select id="memory-project" value={view.projectId} onChange={event => change({ projectId: event.target.value })}><option value="">Todos os projetos</option>{snapshot.projects.map(project => <option key={project.id} value={project.id}>{project.name}</option>)}</select></label>
           <p id="memory-search-help" className="memory-hint">Palavras em qualquer ordem, sem diferenciar acentos ou maiúsculas.</p>
         </section>
         <p role="status" className="memory-hint">Exibindo {results.length} de {results.length} notas encontradas · {snapshot.notes.length} no total.</p>
