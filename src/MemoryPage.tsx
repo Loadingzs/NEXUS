@@ -92,10 +92,11 @@ export default function MemoryPage({ onProjects }: { onProjects(): void }) {
           <label htmlFor="memory-period">Período de criação<select id="memory-period" value={view.period} onChange={event => change({ period: event.target.value as MemoryView['period'] })}><option value="all">Todo o período</option><option value="7">Últimos 7 dias</option><option value="30">Últimos 30 dias</option></select></label>
           <p id="memory-search-help" className="memory-hint">Palavras em qualquer ordem, sem diferenciar acentos ou maiúsculas. O período considera a data de criação.</p>
         </section>
-        <p role="status" className="memory-hint">Exibindo {results.length} de {results.length} notas encontradas · {snapshot.notes.length} no total.</p>
+        <p role="status" className="memory-hint">Exibindo {Math.min(limit, results.length)} de {results.length} notas encontradas · {snapshot.notes.length} no total.</p>
         {snapshot.notes.length === 0 ? <p className="project-notes-empty">Nenhuma nota salva ainda. Registre sua primeira ideia nos detalhes de um projeto.</p>
           : results.length === 0 ? <p className="project-notes-empty">Nenhuma nota corresponde aos filtros. Tente outras palavras ou limpe os filtros.</p>
-          : <section className="memory-results" aria-label="Notas da memória">{results.map(note => <article className="memory-card" key={note.id} aria-label={note.title}><div><span>{projectsById.get(note.projectId)!.name}</span><time dateTime={note.createdAt}>{dateLabel(note.createdAt)}</time></div><h2>{note.title}</h2><p>{note.content}</p></article>)}</section>}
+          : <section className="memory-results" aria-label="Notas da memória">{results.slice(0, limit).map(note => <article className="memory-card" key={note.id} aria-label={note.title}><div><span>{projectsById.get(note.projectId)!.name}</span><time dateTime={note.createdAt}>{dateLabel(note.createdAt)}</time></div><h2>{note.title}</h2><p>{note.content}</p></article>)}</section>}
+        {limit < results.length && <button className="project-secondary memory-more" onClick={() => setLimit(value => value + PAGE_SIZE)}>Mostrar mais notas</button>}
       </>}
   </>;
 }
