@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BrainCircuit, RefreshCw, ArrowRight } from 'lucide-react';
 import type { MemorySnapshot, Project, ProjectNote } from './desktop';
+import { ProjectDetails } from './ProjectsPage';
 import { DEFAULT_MEMORY_VIEW, MEMORY_VIEW_KEY, normalizeMemoryText, readMemoryView, type MemoryView } from './memory-view';
 import './memory.css';
 
@@ -84,7 +85,7 @@ export default function MemoryPage({ onProjects }: { onProjects(): void }) {
       : snapshot.projects.length === 0 ? <section className="projects-empty"><BrainCircuit size={32} /><h2>Sua memória começa com um projeto.</h2><p>Crie um espaço para guardar suas ideias e decisões.</p><button className="primary" onClick={onProjects}>Criar meu primeiro projeto</button></section>
       : <>
         <div className="memory-totals" aria-label="Resumo da memória"><strong>{snapshot.notes.length} {snapshot.notes.length === 1 ? 'nota salva' : 'notas salvas'}</strong><span>{snapshot.projects.length} {snapshot.projects.length === 1 ? 'projeto' : 'projetos'} neste dispositivo</span></div>
-        <details className="memory-projects"><summary>Resumo por projeto</summary><div className="memory-project-grid">{summaries.map(({ project, count, latest }) => <article key={project.id} aria-label={`Resumo de ${project.name}`}><h2>{project.name}</h2><p>{count} {count === 1 ? 'nota' : 'notas'}</p><small>{latest ? <>Última nota em <time dateTime={latest}>{dateLabel(latest)}</time></> : 'Ainda sem notas'}</small></article>)}</div></details>
+        <details className="memory-projects"><summary>Resumo por projeto</summary><div className="memory-project-grid">{summaries.map(({ project, count, latest }) => <article key={project.id} aria-label={`Resumo de ${project.name}`}><h2>{project.name}</h2><p>{count} {count === 1 ? 'nota' : 'notas'}</p><small>{latest ? <>Última nota em <time dateTime={latest}>{dateLabel(latest)}</time></> : 'Ainda sem notas'}</small><button className="project-secondary" aria-label={`Abrir notas de ${project.name}`} onClick={event => { opener.current = event.currentTarget; setSelected({ project }); }}>Abrir notas <ArrowRight size={13} /></button></article>)}</div></details>
         <section className="memory-controls" aria-label="Filtros da memória">
           <label className="memory-query" htmlFor="memory-query">Buscar em toda a memória<input ref={searchInput} id="memory-query" type="search" maxLength={200} value={view.query} onChange={event => change({ query: event.target.value })} placeholder="Título, conteúdo ou projeto…" aria-describedby="memory-search-help" /></label>
           <label htmlFor="memory-project">Projeto<select id="memory-project" value={view.projectId} onChange={event => change({ projectId: event.target.value })}><option value="">Todos os projetos</option>{snapshot.projects.map(project => <option key={project.id} value={project.id}>{project.name}</option>)}</select></label>
@@ -93,10 +94,11 @@ export default function MemoryPage({ onProjects }: { onProjects(): void }) {
           <p id="memory-search-help" className="memory-hint">Palavras em qualquer ordem, sem diferenciar acentos ou maiúsculas. O período considera a data de criação.</p>
         </section>
         <p role="status" className="memory-hint">Exibindo {Math.min(limit, results.length)} de {results.length} notas encontradas · {snapshot.notes.length} no total.</p>
-        {snapshot.notes.length === 0 ? <p className="project-notes-empty">Nenhuma nota salva ainda. Registre sua primeira ideia nos detalhes de um projeto.</p>
+        {snapshot.notes.length === 0 ? <p className="project-notes-empty">Nenhuma nota salva ainda. Abra um projeto no resumo para registrar sua primeira ideia.</p>
           : results.length === 0 ? <p className="project-notes-empty">Nenhuma nota corresponde aos filtros. Tente outras palavras ou limpe os filtros.</p>
-          : <section className="memory-results" aria-label="Notas da memória">{results.slice(0, limit).map(note => <article className="memory-card" key={note.id} aria-label={note.title}><div><span>{projectsById.get(note.projectId)!.name}</span><time dateTime={note.createdAt}>{dateLabel(note.createdAt)}</time></div><h2>{note.title}</h2><p>{note.content}</p></article>)}</section>}
+          : <section className="memory-results" aria-label="Notas da memória">{results.slice(0, limit).map(note => <article className="memory-card" key={note.id} aria-label={note.title}><div><span>{projectsById.get(note.projectId)!.name}</span><time dateTime={note.createdAt}>{dateLabel(note.createdAt)}</time></div><h2>{note.title}</h2><p>{note.content}</p><button className="project-details-link" aria-label={`Abrir nota ${note.title}`} onClick={event => { opener.current = event.currentTarget; setSelected({ project: projectsById.get(note.projectId)!, noteId: note.id }); }}>Abrir nota <ArrowRight size={14} /></button></article>)}</section>}
         {limit < results.length && <button className="project-secondary memory-more" onClick={() => setLimit(value => value + PAGE_SIZE)}>Mostrar mais notas</button>}
       </>}
+    {selected && <ProjectDetails project={selected.project} initialNotes initialNoteId={selected.noteId} returnLabel="Voltar à memória" onNoteSaved={noteSaved} onUpdated={project => { setSnapshot(current => ({ ...current, projects: current.projects.map(item => item.id === project.id ? project : item) })); setSelected(current => current ? { ...current, project } : null); }} onClose={() => setSelected(null)} />}
   </>;
 }
