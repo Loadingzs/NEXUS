@@ -28,6 +28,16 @@ export default function MemoryPage({ onProjects }: { onProjects(): void }) {
   }, [selected]);
   useEffect(() => { setLimit(PAGE_SIZE); }, [view]);
   useEffect(() => {
+    const handler = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f' && searchInput.current
+          && !document.querySelector('dialog[open], [role="dialog"]')) {
+        event.preventDefault(); searchInput.current.focus(); searchInput.current.select();
+      }
+    };
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, []);
+  useEffect(() => {
     let active = true;
     setLoading(true); setError('');
     async function load() {
@@ -87,11 +97,12 @@ export default function MemoryPage({ onProjects }: { onProjects(): void }) {
         <div className="memory-totals" aria-label="Resumo da memória"><strong>{snapshot.notes.length} {snapshot.notes.length === 1 ? 'nota salva' : 'notas salvas'}</strong><span>{snapshot.projects.length} {snapshot.projects.length === 1 ? 'projeto' : 'projetos'} neste dispositivo</span></div>
         <details className="memory-projects"><summary>Resumo por projeto</summary><div className="memory-project-grid">{summaries.map(({ project, count, latest }) => <article key={project.id} aria-label={`Resumo de ${project.name}`}><h2>{project.name}</h2><p>{count} {count === 1 ? 'nota' : 'notas'}</p><small>{latest ? <>Última nota em <time dateTime={latest}>{dateLabel(latest)}</time></> : 'Ainda sem notas'}</small><button className="project-secondary" aria-label={`Abrir notas de ${project.name}`} onClick={event => { opener.current = event.currentTarget; setSelected({ project }); }}>Abrir notas <ArrowRight size={13} /></button></article>)}</div></details>
         <section className="memory-controls" aria-label="Filtros da memória">
-          <label className="memory-query" htmlFor="memory-query">Buscar em toda a memória<input ref={searchInput} id="memory-query" type="search" maxLength={200} value={view.query} onChange={event => change({ query: event.target.value })} placeholder="Título, conteúdo ou projeto…" aria-describedby="memory-search-help" /></label>
+          <label className="memory-query" htmlFor="memory-query">Buscar em toda a memória<input ref={searchInput} id="memory-query" type="search" maxLength={200} value={view.query} onChange={event => change({ query: event.target.value })} onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); change({ query: '' }); } }} placeholder="Título, conteúdo ou projeto…" aria-describedby="memory-search-help" /></label>
           <label htmlFor="memory-project">Projeto<select id="memory-project" value={view.projectId} onChange={event => change({ projectId: event.target.value })}><option value="">Todos os projetos</option>{snapshot.projects.map(project => <option key={project.id} value={project.id}>{project.name}</option>)}</select></label>
           <label htmlFor="memory-sort">Ordenar notas<select id="memory-sort" value={view.sort} onChange={event => change({ sort: event.target.value as MemoryView['sort'] })}><option value="newest">Mais recentes</option><option value="oldest">Mais antigas</option><option value="title">Título A–Z</option></select></label>
           <label htmlFor="memory-period">Período de criação<select id="memory-period" value={view.period} onChange={event => change({ period: event.target.value as MemoryView['period'] })}><option value="all">Todo o período</option><option value="7">Últimos 7 dias</option><option value="30">Últimos 30 dias</option></select></label>
-          <p id="memory-search-help" className="memory-hint">Palavras em qualquer ordem, sem diferenciar acentos ou maiúsculas. O período considera a data de criação.</p>
+          <p id="memory-search-help" className="memory-hint">Palavras em qualquer ordem, sem diferenciar acentos ou maiúsculas. Ctrl+F busca; Esc limpa o texto. O período considera a data de criação.</p>
+          <button className="project-secondary" onClick={() => { setView({ ...DEFAULT_MEMORY_VIEW }); searchInput.current?.focus(); }}>Limpar filtros</button>
         </section>
         <p role="status" className="memory-hint">Exibindo {Math.min(limit, results.length)} de {results.length} notas encontradas · {snapshot.notes.length} no total.</p>
         {snapshot.notes.length === 0 ? <p className="project-notes-empty">Nenhuma nota salva ainda. Abra um projeto no resumo para registrar sua primeira ideia.</p>

@@ -5,7 +5,7 @@ import { mkdtemp, writeFile, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
-const STAGE = 8;
+const STAGE = 9;
 test(`memória: entrega preparada ${STAGE} e suas dependências funcionam`, { timeout: 60000 }, async () => {
   const data = await mkdtemp(path.join(tmpdir(), 'nexus-release-ui-'));
   const date = new Date(Date.now() - 3600000).toISOString();
