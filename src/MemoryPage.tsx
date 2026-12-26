@@ -12,7 +12,7 @@ export default function MemoryPage({ onProjects }: { onProjects(): void }) {
   const [error, setError] = useState('');
   const [refresh, setRefresh] = useState(0);
   const [now, setNow] = useState(Date.now);
-  const [view, setView] = useState<MemoryView>(() => ({ ...DEFAULT_MEMORY_VIEW }));
+  const [view, setView] = useState(readMemoryView);
   const [storageWarning, setStorageWarning] = useState('');
   const [limit, setLimit] = useState(PAGE_SIZE);
   const [selected, setSelected] = useState<{ project: Project; noteId?: string } | null>(null);
@@ -26,6 +26,10 @@ export default function MemoryPage({ onProjects }: { onProjects(): void }) {
     }
     wasOpen.current = !!selected;
   }, [selected]);
+  useEffect(() => {
+    try { localStorage.setItem(MEMORY_VIEW_KEY, JSON.stringify(view)); setStorageWarning(''); }
+    catch { setStorageWarning('Preferências de memória aplicadas somente nesta sessão.'); }
+  }, [view]);
   useEffect(() => { setLimit(PAGE_SIZE); }, [view]);
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {

@@ -11,5 +11,6 @@ Funções incorporadas nesta versão:
 7. Paginação de resultados.
 8. Abertura e edição da nota exata.
 9. Atalhos e limpeza de filtros.
+10. Preferências persistentes.
 
-As entregas seguintes estão preparadas em commits separados e serão publicadas na janela de 17 a 26/12/2026, uma por dia, após os testes. Nenhum conteúdo é enviado a IA.
+Este é o décimo incremento do ciclo de 17 a 26/12/2026. As dez funções acima estão disponíveis nesta versão. Nenhum conteúdo é enviado a IA.
